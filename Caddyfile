@@ -4,7 +4,6 @@
 }
 
 :8080 {
-    # WebSocket/Socket.IO — must come first, explicit upgrade headers
     @events {
         path /_event/*
     }
@@ -14,7 +13,6 @@
         }
     }
 
-    # Backend API endpoints
     @backend {
         path /ping
         path /_upload/*
@@ -23,9 +21,8 @@
         reverse_proxy localhost:8000
     }
 
-    # Frontend static files
     handle {
-        root * /app/.web/_static
+        root * /app/.web/build/client
         try_files {path} {path}/ /index.html
         file_server
     }
