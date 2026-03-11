@@ -1,0 +1,16 @@
+.web/
+.reflex/
+.states/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+node_modules/
+*.zip
+.env
+.venv/
+venv/
+.DS_Store
+DEPLOY.md
+Caddyfile
+start.sh
