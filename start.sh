@@ -1,12 +1,22 @@
 #!/bin/bash
 set -e
 
+echo "=== Checking static files ==="
+echo "Looking for index.html..."
+find /app/.web -name "index.html" 2>/dev/null | head -5
+echo "---"
+ls -la /app/.web/ 2>/dev/null | head -10
+echo "---"
+ls -la /app/.web/_static/ 2>/dev/null | head -10
+echo "---"
+ls -la /app/.web/_static/index.html 2>/dev/null || echo "NOT at .web/_static/index.html"
+echo "=== End file check ==="
+
 echo "=== Starting backend on port 8000 ==="
 cd /app
 python -m reflex run --env prod --backend-only --backend-port 8000 --backend-host 0.0.0.0 --loglevel info &
 BACKEND_PID=$!
 
-# Wait for backend
 echo "Waiting for backend to start..."
 for i in $(seq 1 60); do
     if curl -sf http://localhost:8000/ping > /dev/null 2>&1; then
