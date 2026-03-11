@@ -1,0 +1,32 @@
+{
+    admin off
+    auto_https off
+}
+
+:8080 {
+    # WebSocket/Socket.IO — must come first, explicit upgrade headers
+    @events {
+        path /_event/*
+    }
+    handle @events {
+        reverse_proxy localhost:8000 {
+            flush_interval -1
+        }
+    }
+
+    # Backend API endpoints
+    @backend {
+        path /ping
+        path /_upload/*
+    }
+    handle @backend {
+        reverse_proxy localhost:8000
+    }
+
+    # Frontend static files
+    handle {
+        root * /app/.web/_static
+        try_files {path} {path}/ /index.html
+        file_server
+    }
+}

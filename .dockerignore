@@ -12,5 +12,3 @@ node_modules/
 venv/
 .DS_Store
 DEPLOY.md
-Caddyfile
-start.sh
