@@ -1,0 +1,22 @@
+:{$PORT:8080} {
+    # Proxy websocket and API calls to Reflex backend
+    handle /_event/* {
+        reverse_proxy localhost:8000
+    }
+    handle /api/* {
+        reverse_proxy localhost:8000
+    }
+    handle /_upload/* {
+        reverse_proxy localhost:8000
+    }
+    handle /ping {
+        reverse_proxy localhost:8000
+    }
+
+    # Serve static frontend files
+    handle {
+        root * /app/.web/_static
+        try_files {path} /index.html
+        file_server
+    }
+}
