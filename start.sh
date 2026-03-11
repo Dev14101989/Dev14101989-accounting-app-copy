@@ -1,28 +1,29 @@
 #!/bin/bash
 set -e
 
-# Replace API URL placeholder in compiled frontend files
-# At build time, api_url defaults to "http://localhost:8000"
-# At runtime, replace with actual Cloud Run URL
-if [ -n "$API_URL" ]; then
-    echo "Injecting API_URL: $API_URL"
-    find /app/.web/_static -name "*.js" -exec sed -i "s|http://localhost:8000|$API_URL|g" {} + 2>/dev/null || true
-fi
-
-# Start Reflex backend on port 8000
+echo "Starting Reflex backend on port 8000..."
+cd /app
 reflex run --env prod --backend-only --backend-port 8000 --backend-host 0.0.0.0 --loglevel info &
 BACKEND_PID=$!
 
-# Wait for backend
-sleep 5
+# Wait for backend to be ready
+echo "Waiting for backend..."
+for i in $(seq 1 30); do
+    if curl -sf http://localhost:8000/ping > /dev/null 2>&1; then
+        echo "Backend ready!"
+        break
+    fi
+    sleep 1
+done
 
-# Start Caddy on $PORT
+echo "Starting Caddy on port 8080..."
 caddy run --config /app/Caddyfile --adapter caddyfile &
 CADDY_PID=$!
 
-echo "Backend PID: $BACKEND_PID, Caddy PID: $CADDY_PID"
-echo "App ready on port ${PORT:-8080}"
+echo "App ready — Backend PID: $BACKEND_PID, Caddy PID: $CADDY_PID"
 
-# Wait for any process to exit
-wait -n
-exit $?
+# Wait for either process to exit
+wait -n $BACKEND_PID $CADDY_PID
+echo "Process exited, shutting down..."
+kill $BACKEND_PID $CADDY_PID 2>/dev/null
+exit 1

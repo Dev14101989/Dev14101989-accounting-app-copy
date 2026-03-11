@@ -1,22 +1,30 @@
-:{$PORT:8080} {
-    # Proxy websocket and API calls to Reflex backend
-    handle /_event/* {
-        reverse_proxy localhost:8000
+:8080 {
+    # WebSocket / Socket.IO — explicit proxy with WebSocket support
+    @events path /_event/*
+    handle @events {
+        reverse_proxy localhost:8000 {
+            header_up Connection {>Connection}
+            header_up Upgrade {>Upgrade}
+            flush_interval -1
+            transport http {
+                read_buffer 8192
+            }
+        }
     }
-    handle /api/* {
-        reverse_proxy localhost:8000
-    }
-    handle /_upload/* {
-        reverse_proxy localhost:8000
-    }
+
+    # API routes
     handle /ping {
         reverse_proxy localhost:8000
     }
 
-    # Serve static frontend files
+    handle /_upload/* {
+        reverse_proxy localhost:8000
+    }
+
+    # Static frontend files
     handle {
         root * /app/.web/_static
-        try_files {path} /index.html
         file_server
+        try_files {path} {path}/ /index.html
     }
 }
