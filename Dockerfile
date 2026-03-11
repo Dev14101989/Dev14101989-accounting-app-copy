@@ -2,31 +2,26 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    curl \
-    unzip \
-    && rm -rf /var/lib/apt/lists/*
+# Install Node.js + system deps
+RUN apt-get update && apt-get install -y curl unzip && \
+    curl -fsSL https://deb.nodesource.com/setup_20.x | bash - && \
+    apt-get install -y nodejs && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# Install Node.js (required by Reflex)
-RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
-    && apt-get install -y nodejs
-
-# Copy requirements and install
+# Install Python deps
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy app
+# Copy app source
 COPY . .
 
-# Initialize Reflex
+# Initialize and build frontend
 RUN reflex init
-
-# Export production build
 RUN reflex export --no-zip
 
-# Cloud Run uses PORT env variable
+# Cloud Run port
 ENV PORT=8080
+EXPOSE 8080
 
-# Run the production server
-CMD exec reflex run --env prod --backend-port $PORT --backend-host 0.0.0.0
+# Start in production mode — serves both frontend + backend on same port
+CMD exec reflex run --env prod --backend-port $PORT --backend-host 0.0.0.0 --loglevel info
