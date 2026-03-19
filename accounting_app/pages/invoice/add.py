@@ -379,7 +379,7 @@ class InvAddState(rx.State):
         return f"{len(self.cc_allocs)} center(s) · 100%" if self.cc_is_valid else "Set allocation..."
     @rx.var
     def can_save(self) -> bool:
-        return bool(self.inv_date and self.entity_name and self.period and self.customer_name and any(l["base_amt"] for l in self.lines))
+        return bool(self.inv_date and self.entity_name and self.period and self.customer_name and any(l["base_amt"] for l in self.lines) and self.cc_is_valid)
     @rx.var
     def line_count(self) -> int: return len(self.lines)
 
@@ -481,15 +481,14 @@ class InvAddState(rx.State):
 
         try:
             client.table("transactions_data").insert(rows).execute()
-            draft = " (Draft)" if as_draft else ""
-            self.save_message = f"Saved {sr_number}{draft} — Net ₹ {fmt_inr(total_net)}"
-            self.lines = [self._new_line(1), self._new_line(2)]; self.next_line_id = 3
-            self.narration = ""; self.document_number = ""; self.document_link = ""; self.linked_txn = ""
-        except Exception as e: self.save_message = f"Error: {str(e)[:120]}"
-        self.is_saving = False
+            self.is_saving = False
+            return rx.redirect(f"/invoice/list?saved={sr_number}")
+        except Exception as e:
+            self.save_message = f"Error: {str(e)[:120]}"
+            self.is_saving = False
 
-    def save_final(self): self.save_inv(False)
-    def save_draft(self): self.save_inv(True)
+    def save_final(self): return self.save_inv(False)
+    def save_draft(self): return self.save_inv(True)
 
 
 # ── Render ──
@@ -542,10 +541,10 @@ def inv_add_page() -> rx.Component:
             # Header
             rx.box(
                 rx.text("INVOICE HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
-                rx.hstack(rx.box(rx.text("Date *", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.inv_date, on_change=InvAddState.set_inv_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(InvAddState.entity_name_list, value=InvAddState.entity_name, placeholder="Select entity...", on_change=InvAddState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Customer *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(InvAddState.customer_name_list, value=InvAddState.customer_name, placeholder="Select customer...", on_change=InvAddState.set_customer_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Period *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(InvAddState.periods, value=InvAddState.period, placeholder="Select period...", on_change=InvAddState.set_period, size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%"),
+                rx.hstack(rx.box(rx.hstack(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.input(value=InvAddState.inv_date, on_change=InvAddState.set_inv_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"), rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(InvAddState.entity_name_list, value=InvAddState.entity_name, placeholder="Select entity...", on_change=InvAddState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Customer", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(InvAddState.customer_name_list, value=InvAddState.customer_name, placeholder="Select customer...", on_change=InvAddState.set_customer_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(InvAddState.periods, value=InvAddState.period, placeholder="Select period...", on_change=InvAddState.set_period, size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%"),
                 rx.hstack(rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.narration, on_change=InvAddState.set_narration, size="2", margin_top="4px"), flex="1.5"), rx.box(rx.text("Doc Number", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.document_number, on_change=InvAddState.set_document_number, placeholder="e.g. DOC-001", size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Doc Link", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.document_link, on_change=InvAddState.set_document_link, size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Terms", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.customer_terms, size="2", margin_top="4px", disabled=True), flex="0.7"), spacing="4", width="100%", margin_top="12px"),
                 rx.hstack(rx.box(rx.text("GST No", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.customer_gst, size="2", margin_top="4px", disabled=True), flex="1"), rx.box(rx.text("Currency", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.currency, on_change=InvAddState.set_currency, size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("Ex Rate", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.exchange_rate, on_change=InvAddState.set_exchange_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("CGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.cgst_rate, on_change=InvAddState.set_cgst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("SGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.sgst_rate, on_change=InvAddState.set_sgst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("IGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.igst_rate, on_change=InvAddState.set_igst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), spacing="4", width="100%", margin_top="12px"),
-                rx.hstack(rx.box(rx.text("TDS Section", font_size="11px", font_weight="600", color="#6B7280"), rx.select(InvAddState.tds_section_list, value=InvAddState.tds_section, placeholder="Select...", on_change=InvAddState.set_tds_section, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Linked Txn", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.linked_txn, on_change=InvAddState.set_linked_txn, placeholder="e.g. JE202506003", size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280"), rx.button(InvAddState.cc_summary, on_click=InvAddState.open_cc_modal, variant=rx.cond(InvAddState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(InvAddState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), rx.box(flex="1"), spacing="4", width="100%", margin_top="12px"),
+                rx.hstack(rx.box(rx.text("TDS Section", font_size="11px", font_weight="600", color="#6B7280"), rx.select(InvAddState.tds_section_list, value=InvAddState.tds_section, placeholder="Select...", on_change=InvAddState.set_tds_section, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Linked Txn", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvAddState.linked_txn, on_change=InvAddState.set_linked_txn, placeholder="e.g. JE202506003", size="2", margin_top="4px"), flex="1"), rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(InvAddState.cc_summary, on_click=InvAddState.open_cc_modal, variant=rx.cond(InvAddState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(InvAddState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), rx.box(flex="1"), spacing="4", width="100%", margin_top="12px"),
                 bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
             ),
             # Lines
