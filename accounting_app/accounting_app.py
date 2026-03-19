@@ -8,16 +8,19 @@ import reflex as rx
 from accounting_app.pages.je.add import je_add_page
 from accounting_app.pages.je.list import je_list_page
 from accounting_app.pages.je.edit import je_edit_page
+from accounting_app.pages.je.view import je_view_page
 
 # ── Accounting Entries: ICJE ──
 from accounting_app.pages.icje.add import icje_add_page
 from accounting_app.pages.icje.list import icje_list_page
 from accounting_app.pages.icje.edit import icje_edit_page
+from accounting_app.pages.icje.view import icje_view_page
 
 # ── Accounting Entries: Sales Invoice ──
 from accounting_app.pages.invoice.add import inv_add_page
 from accounting_app.pages.invoice.list import inv_list_page
 from accounting_app.pages.invoice.edit import inv_edit_page
+from accounting_app.pages.invoice.view import inv_view_page
 
 # ── Accounting Entries: Expense Bill ──
 from accounting_app.pages.expense.add import exp_add_page
@@ -76,16 +79,19 @@ app = rx.App(
 app.add_page(je_add_page, route="/je/add", title="JE — Add New")
 app.add_page(je_list_page, route="/je/list", title="JE — List")
 app.add_page(je_edit_page, route="/je/edit", title="JE — Edit")
+app.add_page(je_view_page, route="/je/view", title="JE — View")
 
 # Accounting Entries — ICJE
 app.add_page(icje_add_page, route="/icje/add", title="ICJE — Add New")
 app.add_page(icje_list_page, route="/icje/list", title="ICJE — List")
 app.add_page(icje_edit_page, route="/icje/edit", title="ICJE — Edit")
+app.add_page(icje_view_page, route="/icje/view", title="ICJE — View")
 
 # Accounting Entries — Sales Invoice
 app.add_page(inv_add_page, route="/invoice/add", title="Sales Invoice — Add")
 app.add_page(inv_list_page, route="/invoice/list", title="Sales Invoice — List")
 app.add_page(inv_edit_page, route="/invoice/edit", title="Sales Invoice — Edit")
+app.add_page(inv_view_page, route="/invoice/view", title="Sales Invoice — View")
 
 # Accounting Entries — Expense Bill
 app.add_page(exp_add_page, route="/expense/add", title="Expense Bill — Add")
