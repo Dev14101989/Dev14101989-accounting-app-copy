@@ -584,7 +584,7 @@ def inv_view_page() -> rx.Component:
                 ),
                 # Row 3: Doc Number, Doc Link, Terms, GST No
                 rx.hstack(
-                    _field("Document Number", InvViewState.document_number),
+                    _field("Invoice Number", InvViewState.document_number),
                     rx.box(
                         rx.text("Document Link", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
                         rx.cond(

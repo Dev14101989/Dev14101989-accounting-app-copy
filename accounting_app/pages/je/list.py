@@ -5,6 +5,7 @@ from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr
+from accounting_app.state.close_utils import get_all_close_settings, is_date_locked, is_period_locked
 
 
 # ── Column definitions ──
@@ -45,6 +46,7 @@ def _date_to_sortable(d: str) -> str:
 
 class JEListState(rx.State):
     je_list: list[dict] = []
+    close_settings: dict = {}
 
     # Inline view
     view_lines: list[dict] = []
@@ -132,6 +134,7 @@ class JEListState(rx.State):
                     "date": display_date,
                     "period": r.get("period", ""),
                     "entity_name": entity_name,
+                    "entity_id": r.get("entity_id"),
                     "narration": r.get("narration", "") or "",
                     "document_link": r.get("document_link", "") or "",
                     "is_draft": "Yes" if r.get("is_draft") else "No",
@@ -160,10 +163,17 @@ class JEListState(rx.State):
                 if gl_name not in groups[sr]["all_gl_names"]:
                     groups[sr]["all_gl_names"].append(gl_name)
 
+        close_settings = get_all_close_settings(client)
+
         for g in groups.values():
             g["amount_fmt"] = fmt_inr(g["amount"])
             g["all_gl_names"] = ", ".join(g["all_gl_names"])
             del g["names_collected"]
+            eid = g.get("entity_id")
+            cs = close_settings.get(eid, {}) if eid else {}
+            dl = is_date_locked(g["date"], cs.get("closed_date", ""))
+            pl = is_period_locked(g["period"], cs.get("closed_period", ""))
+            g["is_locked"] = "yes" if (dl and pl) else "no"
 
         self.je_list = list(groups.values())
 
@@ -635,7 +645,11 @@ def _je_row(je: dict, index: int) -> rx.Component:
             rx.table.cell(
                 rx.hstack(
                     rx.button("View", on_click=JEListState.view_je_page(je["sr_number"]), variant="outline", color_scheme="blue", size="1"),
-                    rx.button("Edit", on_click=JEListState.edit_je(je["sr_number"]), variant="outline", size="1"),
+                    rx.cond(
+                        je["is_locked"] == "yes",
+                        rx.button("Edit", size="1", variant="outline", disabled=True, color_scheme="gray", cursor="not-allowed"),
+                        rx.button("Edit", on_click=JEListState.edit_je(je["sr_number"]), variant="outline", size="1"),
+                    ),
                     rx.button("Copy", on_click=JEListState.copy_je(je["sr_number"]), variant="outline", color_scheme="green", size="1"),
                     spacing="2",
                 ),

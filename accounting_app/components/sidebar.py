@@ -54,6 +54,8 @@ NAV_SECTIONS = [
         {"label": "GL SubType Display Map", "href": "/masters/gl-subtype-map"},
         {"label": "User Management", "href": "/masters/users"},
         {"label": "User Roles", "href": "/masters/user-roles"},
+        {"label": "Date Closed", "href": "/masters/date-closed"},
+        {"label": "Period Closed", "href": "/masters/period-closed"},
     ]},
 ]
 

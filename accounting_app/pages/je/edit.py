@@ -2,9 +2,11 @@
 import json
 import reflex as rx
 from datetime import date as date_type
+from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr, num_to_words
+from accounting_app.state.close_utils import get_close_settings, is_date_locked, is_period_locked
 
 # Linkable transaction types for JE
 JE_LINKABLE_DB = {
@@ -12,6 +14,19 @@ JE_LINKABLE_DB = {
     "ICJE": "Inter-Company JE", "Bank Payment": "Bank Payment", "Bank Receipt": "Bank Receipt",
 }
 JE_LINKABLE = list(JE_LINKABLE_DB.keys())
+
+LINKED_COL_KEYS = ["sr_number", "txn_type", "date", "amount", "name"]
+LINKED_COL_LABELS = {"sr_number": "Sr No.", "txn_type": "Type", "date": "Date", "amount": "Amount", "name": "Name"}
+
+
+def _sort_value_linked(d: dict, col: str):
+    if col == "amount": return d.get("amount", 0.0)
+    if col == "date":
+        v = d.get("date", "")
+        if "/" in v and len(v) == 10:
+            p = v.split("/"); return f"{p[2]}{p[1]}{p[0]}"
+        return v
+    return str(d.get(col, "")).lower()
 
 
 class JEEditState(rx.State):
@@ -50,8 +65,16 @@ class JEEditState(rx.State):
     original_linked_srs: list[str] = []  # to detect removed links
     show_linked_modal: bool = False
     linkable_txns: list[dict] = []
-    linked_type_filter: str = ""
-    linked_search: str = ""
+    linked_applied_filters: dict = {}
+    linked_sort_keys: list[dict] = []
+    linked_lm_open: bool = False
+    linked_lm_col: str = ""
+    linked_lm_selected: list[str] = []
+    linked_lm_search: str = ""
+
+    # Close enforcement
+    edit_date_locked: bool = False
+    edit_period_locked: bool = False
 
     # Save state
     save_message: str = ""
@@ -147,6 +170,17 @@ class JEEditState(rx.State):
             line_id += 1
         self.lines = lines
         self.next_line_id = line_id
+
+        # Close enforcement
+        entity_id = next((e["id"] for e in self.entities if e["name"] == self.entity_name), None)
+        if entity_id:
+            cs = get_close_settings(client, entity_id)
+            self.edit_date_locked = is_date_locked(self.je_date, cs["closed_date"]) if cs["closed_date"] else False
+            self.edit_period_locked = is_period_locked(self.period, cs["closed_period"]) if cs["closed_period"] else False
+        else:
+            self.edit_date_locked = False
+            self.edit_period_locked = False
+
         self.save_message = ""
 
     # ── Header setters ──
@@ -202,8 +236,8 @@ class JEEditState(rx.State):
             self.save_message = "Please select an entity first"
             return
         self._load_linkable_txns()
-        self.linked_type_filter = ""
-        self.linked_search = ""
+        self.linked_applied_filters = {}
+        self.linked_sort_keys = []
         self.show_linked_modal = True
 
     def close_linked_modal(self):
@@ -255,8 +289,74 @@ class JEEditState(rx.State):
             for t in self.linkable_txns
         ]
 
-    def set_linked_type_filter(self, v: str): self.linked_type_filter = v
-    def set_linked_search(self, v: str): self.linked_search = v
+    def open_linked_filter_modal(self, col: str):
+        self.linked_lm_col = col
+        self.linked_lm_selected = list(self.linked_applied_filters.get(col, []))
+        self.linked_lm_search = ""
+        self.linked_lm_open = True
+
+    def close_linked_filter_modal(self):
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def set_linked_lm_search(self, v: str):
+        self.linked_lm_search = v
+
+    def toggle_linked_filter_item(self, val: str):
+        if val in self.linked_lm_selected:
+            self.linked_lm_selected = [v for v in self.linked_lm_selected if v != val]
+        else:
+            self.linked_lm_selected = self.linked_lm_selected + [val]
+
+    def select_all_linked_filter(self):
+        items = self._get_linked_modal_items()
+        self.linked_lm_selected = [item["value"] for item in items]
+
+    def clear_all_linked_filter(self):
+        self.linked_lm_selected = []
+
+    def apply_linked_filter(self):
+        col = self.linked_lm_col
+        if not col: return
+        self.linked_applied_filters = {**self.linked_applied_filters, col: list(self.linked_lm_selected)}
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def clear_linked_column_filter(self):
+        col = self.linked_lm_col
+        if not col: return
+        new_f = {**self.linked_applied_filters}
+        new_f.pop(col, None)
+        self.linked_applied_filters = new_f
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def toggle_linked_sort(self, col: str):
+        sort_keys = self.linked_sort_keys
+        existing_idx = None
+        for i, sk in enumerate(sort_keys):
+            if sk["col"] == col:
+                existing_idx = i; break
+        if existing_idx is not None:
+            if sort_keys[existing_idx]["dir"] == "asc":
+                self.linked_sort_keys = [{**sk, "dir": "desc"} if i == existing_idx else sk for i, sk in enumerate(sort_keys)]
+            else:
+                self.linked_sort_keys = [sk for i, sk in enumerate(sort_keys) if i != existing_idx]
+        else:
+            self.linked_sort_keys = sort_keys + [{"col": col, "dir": "asc"}]
+
+    def _get_linked_modal_items(self) -> list[dict]:
+        col = self.linked_lm_col
+        if not col: return []
+        if col == "amount":
+            pairs = sorted(set((d.get("amount", 0), d.get("amount_fmt", "")) for d in self.linkable_txns))
+            vals = [fmt for _, fmt in pairs if fmt]
+        else:
+            vals = sorted(set(str(d.get(col, "")) for d in self.linkable_txns if d.get(col, "") != ""))
+        search = self.linked_lm_search.lower()
+        if search:
+            vals = [v for v in vals if search in v.lower()]
+        return [{"value": v, "selected": "yes" if v in self.linked_lm_selected else "no"} for v in vals]
 
     # ── Computed vars ──
     @rx.var
@@ -349,16 +449,55 @@ class JEEditState(rx.State):
     @rx.var
     def filtered_linkable_txns(self) -> list[dict]:
         data = self.linkable_txns
-        if self.linked_type_filter:
-            data = [t for t in data if t["txn_type"] == self.linked_type_filter]
-        if self.linked_search:
-            s = self.linked_search.lower()
-            data = [t for t in data if s in t["sr_number"].lower() or s in t["name"].lower() or s in t["narration"].lower()]
+        for col, selected in self.linked_applied_filters.items():
+            if not selected: continue
+            if col == "amount":
+                data = [d for d in data if d.get("amount_fmt", "") in selected]
+            else:
+                data = [d for d in data if str(d.get(col, "")) in selected]
+        if self.linked_sort_keys:
+            sort_keys = self.linked_sort_keys
+            def _cmp(a, b):
+                for sk in sort_keys:
+                    ka = _sort_value_linked(a, sk["col"])
+                    kb = _sort_value_linked(b, sk["col"])
+                    if ka < kb: return -1 if sk["dir"] == "asc" else 1
+                    elif ka > kb: return 1 if sk["dir"] == "asc" else -1
+                return 0
+            data = sorted(data, key=cmp_to_key(_cmp))
         return data
 
     @rx.var
-    def linkable_type_labels(self) -> list[str]:
-        return list(JE_LINKABLE)
+    def linked_filter_modal_items(self) -> list[dict]:
+        return self._get_linked_modal_items()
+
+    @rx.var
+    def linked_lm_count(self) -> int:
+        return len(self.linked_lm_selected)
+
+    @rx.var
+    def linked_filter_active_flags(self) -> list[str]:
+        result = []
+        for col in LINKED_COL_KEYS:
+            result.append("active" if bool(self.linked_applied_filters.get(col)) else "")
+        return result
+
+    @rx.var
+    def linked_sort_indicators(self) -> list[str]:
+        result = []
+        for col in LINKED_COL_KEYS:
+            indicator = ""
+            for i, sk in enumerate(self.linked_sort_keys):
+                if sk["col"] == col:
+                    arrow = "\u2191" if sk["dir"] == "asc" else "\u2193"
+                    indicator = f"{arrow}{i+1}" if len(self.linked_sort_keys) > 1 else arrow
+                    break
+            result.append(indicator)
+        return result
+
+    @rx.var
+    def linked_lm_title(self) -> str:
+        return f"Filter: {LINKED_COL_LABELS.get(self.linked_lm_col, self.linked_lm_col)}"
 
     # ── Save ──
     def save_je(self, as_draft: bool = False):
@@ -379,6 +518,16 @@ class JEEditState(rx.State):
                 break
         if not entity_id:
             self.save_message = "Error: Invalid entity"
+            self.is_saving = False
+            return
+
+        cs = get_close_settings(client, entity_id)
+        if cs["closed_date"] and is_date_locked(self.je_date, cs["closed_date"]):
+            self.save_message = f"Cannot save: date falls on or before the closed date ({cs['closed_date']}) for this entity."
+            self.is_saving = False
+            return
+        if cs["closed_period"] and is_period_locked(self.period, cs["closed_period"]):
+            self.save_message = f"Cannot save: period falls on or before the closed period ({cs['closed_period']}) for this entity."
             self.is_saving = False
             return
 
@@ -508,12 +657,13 @@ class JEEditState(rx.State):
 # ── Render helpers ──
 
 def _edit_line_row(item: dict, index: int) -> rx.Component:
+    _line_locked = JEEditState.edit_date_locked | JEEditState.edit_period_locked
     return rx.table.row(
         rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center", width="40px"),
-        rx.table.cell(rx.select(JEEditState.gl_name_list, value=item["gl_name"], placeholder="Select GL...", on_change=lambda val: JEEditState.update_line_gl(item["id"], val), size="2", width="100%"), min_width="200px"),
-        rx.table.cell(rx.select(JEEditState.ap_ar_name_list, value=item["name"], placeholder="Select name...", on_change=lambda val: JEEditState.update_line_name(item["id"], val), size="2", width="100%"), min_width="160px"),
-        rx.table.cell(rx.input(value=item["debit"], placeholder="0.00", on_change=lambda val: JEEditState.update_line_debit(item["id"], val), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), min_width="130px"),
-        rx.table.cell(rx.input(value=item["credit"], placeholder="0.00", on_change=lambda val: JEEditState.update_line_credit(item["id"], val), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), min_width="130px"),
+        rx.table.cell(rx.select(JEEditState.gl_name_list, value=item["gl_name"], placeholder="Select GL...", on_change=lambda val: JEEditState.update_line_gl(item["id"], val), size="2", width="100%", disabled=_line_locked), min_width="200px"),
+        rx.table.cell(rx.select(JEEditState.ap_ar_name_list, value=item["name"], placeholder="Select name...", on_change=lambda val: JEEditState.update_line_name(item["id"], val), size="2", width="100%", disabled=_line_locked), min_width="160px"),
+        rx.table.cell(rx.input(value=item["debit"], placeholder="0.00", on_change=lambda val: JEEditState.update_line_debit(item["id"], val), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}, disabled=_line_locked), min_width="130px"),
+        rx.table.cell(rx.input(value=item["credit"], placeholder="0.00", on_change=lambda val: JEEditState.update_line_credit(item["id"], val), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}, disabled=_line_locked), min_width="130px"),
         rx.table.cell(rx.cond(JEEditState.line_count > 1, rx.icon_button(rx.icon("x", size=14), on_click=JEEditState.remove_line(item["id"]), variant="ghost", color_scheme="red", size="1"), rx.fragment()), text_align="center", width="40px"),
     )
 
@@ -542,9 +692,78 @@ def _linked_txn_row(t: dict) -> rx.Component:
     )
 
 
-def _linked_type_pill(label: str) -> rx.Component:
-    is_active = JEEditState.linked_type_filter == label
-    return rx.button(label, on_click=JEEditState.set_linked_type_filter(label), size="1", variant=rx.cond(is_active, "solid", "outline"), color_scheme=rx.cond(is_active, "blue", "gray"))
+def _linked_filter_item_row(item: dict) -> rx.Component:
+    return rx.hstack(
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.text(item["value"], font_size="13px"),
+        on_click=JEEditState.toggle_linked_filter_item(item["value"]),
+        cursor="pointer", spacing="2", padding="4px 8px",
+        _hover={"bg": "#F3F4F6"}, border_radius="4px", width="100%",
+    )
+
+
+def _col_header_linked(label: str, col_index: int, col_key: str, **kwargs) -> rx.Component:
+    is_filtered = JEEditState.linked_filter_active_flags[col_index] == "active"
+    has_sort = JEEditState.linked_sort_indicators[col_index] != ""
+    is_active = is_filtered | has_sort
+    return rx.table.column_header_cell(
+        rx.hstack(
+            rx.hstack(
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
+                rx.text(JEEditState.linked_sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
+                spacing="1",
+                on_click=JEEditState.toggle_linked_sort(col_key),
+                cursor="pointer", _hover={"color": "#4F6EF7"},
+            ),
+            rx.icon_button(
+                rx.icon("list-filter", size=10),
+                on_click=JEEditState.open_linked_filter_modal(col_key),
+                variant="ghost", size="1",
+                color=rx.cond(is_filtered, "white", "#C4C9D4"),
+                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                border_radius="4px", padding="0", min_width="20px", height="20px",
+                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+            ),
+            spacing="1", align="center",
+        ),
+        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        **kwargs,
+    )
+
+
+def _linked_filter_modal() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(JEEditState.linked_lm_title),
+            rx.alert_dialog.description(rx.box(
+                rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                rx.input(value=JEEditState.linked_lm_search, on_change=JEEditState.set_linked_lm_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
+                rx.hstack(
+                    rx.button("Select All", on_click=JEEditState.select_all_linked_filter, variant="ghost", size="1", color_scheme="blue"),
+                    rx.button("Clear", on_click=JEEditState.clear_all_linked_filter, variant="ghost", size="1"),
+                    rx.spacer(),
+                    rx.text(JEEditState.linked_lm_count, " selected", font_size="11px", color="#9CA3AF"),
+                    spacing="2", margin_bottom="4px",
+                ),
+                rx.box(
+                    rx.foreach(JEEditState.linked_filter_modal_items, _linked_filter_item_row),
+                    max_height="240px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                ),
+            )),
+            rx.hstack(
+                rx.button("Clear Filter", on_click=JEEditState.clear_linked_column_filter, variant="ghost", color_scheme="red", size="2"),
+                rx.spacer(),
+                rx.button("Cancel", on_click=JEEditState.close_linked_filter_modal, variant="outline", size="2"),
+                rx.button("Apply", on_click=JEEditState.apply_linked_filter, color_scheme="blue", size="2"),
+                spacing="3", margin_top="16px", width="100%",
+            ),
+            on_escape_key_down=JEEditState.close_linked_filter_modal,
+            max_width="420px",
+        ),
+        open=JEEditState.linked_lm_open,
+        on_open_change=lambda v: JEEditState.close_linked_filter_modal(),
+    )
 
 
 def je_edit_page() -> rx.Component:
@@ -566,19 +785,19 @@ def je_edit_page() -> rx.Component:
             rx.box(
                 rx.text("JOURNAL ENTRY HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.je_date, on_change=JEEditState.set_je_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.entity_name_list, value=JEEditState.entity_name, placeholder="Select entity...", on_change=JEEditState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.periods, value=JEEditState.period, placeholder="Select period...", on_change=JEEditState.set_period, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.narration, on_change=JEEditState.set_narration, placeholder="Purpose...", size="2", margin_top="4px"), flex="1.5"),
+                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.je_date, on_change=JEEditState.set_je_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px", disabled=JEEditState.edit_date_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.entity_name_list, value=JEEditState.entity_name, placeholder="Select entity...", on_change=JEEditState.set_entity_name, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.periods, value=JEEditState.period, placeholder="Select period...", on_change=JEEditState.set_period, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.narration, on_change=JEEditState.set_narration, placeholder="Purpose...", size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1.5"),
                     spacing="4", width="100%",
                 ),
                 rx.hstack(
-                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_number, on_change=JEEditState.set_document_number, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_link, on_change=JEEditState.set_document_link, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(JEEditState.cc_summary, on_click=JEEditState.open_cc_modal, variant=rx.cond(JEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(JEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_number, on_change=JEEditState.set_document_number, size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_link, on_change=JEEditState.set_document_link, size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(JEEditState.cc_summary, on_click=JEEditState.open_cc_modal, variant=rx.cond(JEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(JEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
                     rx.box(
                         rx.text("Linked Transaction", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"),
-                        rx.button(JEEditState.linked_summary, on_click=JEEditState.open_linked_modal, variant=rx.cond(JEEditState.has_linked, "solid", "outline"), color_scheme=rx.cond(JEEditState.has_linked, "blue", "gray"), size="2", margin_top="4px", width="100%"),
+                        rx.button(JEEditState.linked_summary, on_click=JEEditState.open_linked_modal, variant=rx.cond(JEEditState.has_linked, "solid", "outline"), color_scheme=rx.cond(JEEditState.has_linked, "blue", "gray"), size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked),
                         flex="1",
                     ),
                     spacing="4", width="100%", margin_top="12px",
@@ -610,7 +829,7 @@ def je_edit_page() -> rx.Component:
             ),
 
             # ── Actions ──
-            rx.hstack(rx.link(rx.button("Back to List", variant="outline", size="2"), href="/je/list"), rx.spacer(), rx.button("Save as Draft", on_click=JEEditState.save_draft, variant="outline", size="2", disabled=rx.cond(JEEditState.can_save, False, True)), rx.button("Save", on_click=JEEditState.save_final, size="2", color_scheme="blue", disabled=rx.cond(JEEditState.can_save, False, True)), spacing="3"),
+            rx.hstack(rx.link(rx.button("Back to List", variant="outline", size="2"), href="/je/list"), rx.spacer(), rx.button("Save as Draft", on_click=JEEditState.save_draft, variant="outline", size="2", disabled=rx.cond(JEEditState.can_save, False, True) | (JEEditState.edit_date_locked & JEEditState.edit_period_locked)), rx.button("Save", on_click=JEEditState.save_final, size="2", color_scheme="blue", disabled=rx.cond(JEEditState.can_save, False, True) | (JEEditState.edit_date_locked & JEEditState.edit_period_locked)), spacing="3"),
             max_width="1200px", margin="0 auto", padding="24px 28px 60px",
         ),
 
@@ -634,16 +853,17 @@ def je_edit_page() -> rx.Component:
             rx.alert_dialog.content(
                 rx.alert_dialog.title("Linked Transactions"),
                 rx.alert_dialog.description(rx.box(
-                    rx.hstack(
-                        rx.button("All", on_click=JEEditState.set_linked_type_filter(""), size="1", variant=rx.cond(JEEditState.linked_type_filter == "", "solid", "outline"), color_scheme=rx.cond(JEEditState.linked_type_filter == "", "blue", "gray")),
-                        rx.foreach(JEEditState.linkable_type_labels, lambda label: _linked_type_pill(label)),
-                        spacing="2", flex_wrap="wrap", margin_bottom="8px",
-                    ),
-                    rx.input(value=JEEditState.linked_search, on_change=JEEditState.set_linked_search, placeholder="Search sr no, name, narration...", size="2", margin_bottom="8px", width="100%"),
                     rx.text(JEEditState.linked_count, " transaction(s) selected", font_size="11px", color="#9CA3AF", margin_bottom="4px"),
                     rx.box(
                         rx.table.root(
-                            rx.table.header(rx.table.row(rx.table.column_header_cell("", width="30px"), rx.table.column_header_cell("Sr No."), rx.table.column_header_cell("Type"), rx.table.column_header_cell("Date"), rx.table.column_header_cell("Amount", text_align="right"), rx.table.column_header_cell("Name"))),
+                            rx.table.header(rx.table.row(
+                                rx.table.column_header_cell("", width="30px"),
+                                _col_header_linked("Sr No.", 0, "sr_number"),
+                                _col_header_linked("Type", 1, "txn_type"),
+                                _col_header_linked("Date", 2, "date"),
+                                _col_header_linked("Amount", 3, "amount", text_align="right"),
+                                _col_header_linked("Name", 4, "name"),
+                            )),
                             rx.table.body(rx.foreach(JEEditState.filtered_linkable_txns, _linked_txn_row)),
                             width="100%",
                         ),
@@ -657,6 +877,9 @@ def je_edit_page() -> rx.Component:
             open=JEEditState.show_linked_modal,
             on_open_change=lambda v: JEEditState.close_linked_modal(),
         ),
+
+        # ── Linked Filter Modal ──
+        _linked_filter_modal(),
 
         min_height="100vh", bg="#F7F8FA", on_mount=JEEditState.load_data,
     ))

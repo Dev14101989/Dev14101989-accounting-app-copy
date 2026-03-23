@@ -5,6 +5,7 @@ from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr
+from accounting_app.state.close_utils import get_all_close_settings, is_date_locked, is_period_locked
 
 
 # ── Column definitions ──
@@ -14,8 +15,8 @@ COL_KEYS = [
     "tds", "net", "is_draft", "is_void", "void_date", "first_gl_name", "linked_count",
 ]
 COL_LABELS = {
-    "date": "Date", "entity_name": "Entity", "document_number": "Doc No.",
-    "sr_number": "Invoice #", "customer_name": "Name", "narration": "Narration",
+    "date": "Date", "entity_name": "Entity", "document_number": "Invoice Number",
+    "sr_number": "Sr No.", "customer_name": "Name", "narration": "Narration",
     "period": "Period", "ded": "Deduction", "terms": "Terms", "gross": "Gross",
     "cgst": "CGST", "sgst": "SGST", "igst": "IGST", "tds": "TDS", "net": "Net Amt",
     "is_draft": "Draft?", "is_void": "Void?", "void_date": "Void Date",
@@ -93,6 +94,7 @@ class InvListState(rx.State):
         res = client.table("transactions_data").select(
             "sr_number, date, entity_id, period, narration, document_number, document_link, is_draft, is_void, void_date, name, gl_id, gross_amount, cgst_amount, sgst_amount, igst_amount, tds_amount, other_deduction, net_amount, linked_transaction_number, entity:entity_id(name), gl:gl_id(name)"
         ).eq("transaction_type", "Invoice").order("sr_number", desc=True).execute()
+        close_settings = get_all_close_settings(client)
         groups: dict = {}
         # Load customer terms
         gl_terms: dict = {}
@@ -114,7 +116,8 @@ class InvListState(rx.State):
                 lc = len(linked) if linked else 0
                 groups[sr] = {
                     "sr_number": sr, "date": _fmt_date(str(r.get("date", ""))),
-                    "entity_name": ent, "document_number": r.get("document_number", "") or "",
+                    "entity_name": ent, "entity_id": r.get("entity_id"),
+                    "document_number": r.get("document_number", "") or "",
                     "customer_name": r.get("name", "") or "",
                     "narration": r.get("narration", "") or "", "period": r.get("period", ""),
                     "document_link": r.get("document_link", "") or "",
@@ -152,6 +155,12 @@ class InvListState(rx.State):
             g["net_fmt"] = fmt_inr(g["net"])
             g["terms"] = gl_terms.get(g["customer_name"], "")
             g["all_gl_names"] = ", ".join(g["all_gl_names"])
+        for g in groups.values():
+            eid = g.get("entity_id")
+            cs = close_settings.get(eid, {}) if eid else {}
+            dl = is_date_locked(g["date"], cs.get("closed_date", ""))
+            pl = is_period_locked(g["period"], cs.get("closed_period", ""))
+            g["is_locked"] = "yes" if (dl and pl) else "no"
         self.inv_list = list(groups.values())
 
     # ── Filter modal ──
@@ -481,7 +490,11 @@ def _inv_row(inv: dict, index: int) -> rx.Component:
             ),
             rx.table.cell(rx.hstack(
                 rx.button("View", on_click=InvListState.view_inv_page(inv["sr_number"]), variant="outline", color_scheme="green", size="1"),
-                rx.button("Edit", on_click=InvListState.edit_inv(inv["sr_number"]), variant="outline", size="1"),
+                rx.cond(
+                    inv["is_locked"] == "yes",
+                    rx.button("Edit", size="1", variant="outline", disabled=True, color_scheme="gray", cursor="not-allowed"),
+                    rx.button("Edit", on_click=InvListState.edit_inv(inv["sr_number"]), variant="outline", size="1"),
+                ),
                 rx.button("Copy", on_click=InvListState.copy_inv(inv["sr_number"]), variant="outline", color_scheme="green", size="1"),
                 spacing="1",
             )),
@@ -601,8 +614,8 @@ def inv_list_page() -> rx.Component:
                 rx.table.header(rx.table.row(
                     _col_header("Date", 0, "date"),
                     _col_header("Entity", 1, "entity_name"),
-                    _col_header("Doc No.", 2, "document_number"),
-                    _col_header("Invoice #", 3, "sr_number"),
+                    _col_header("Invoice Number", 2, "document_number"),
+                    _col_header("Sr No.", 3, "sr_number"),
                     _col_header("Name", 4, "customer_name"),
                     _col_header("Narration", 5, "narration"),
                     _col_header("Period", 6, "period"),

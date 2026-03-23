@@ -18,7 +18,7 @@ class BankUploadState(rx.State):
         client = get_client()
         if not client: return
         self.entities = (client.table("entity").select("id, name").order("name").execute()).data or []
-        self.gl_accounts = (client.table("gl").select("id, name").order("name").execute()).data or []
+        self.gl_accounts = (client.table("gl").select("id, name").eq("type", "Bank").order("name").execute()).data or []
         self.rows = []
         self.message = ""
 
@@ -180,6 +180,10 @@ class BankUploadState(rx.State):
     def pending_count(self) -> int: return len([r for r in self.rows if r["status"] == "pending"])
     @rx.var
     def selected_count(self) -> int: return len([r for r in self.rows if r["selected"] == "yes" and r["status"] == "pending"])
+    @rx.var
+    def all_pending_selected(self) -> bool:
+        pending = [r for r in self.rows if r["status"] == "pending"]
+        return len(pending) > 0 and all(r["selected"] == "yes" for r in pending)
 
 
 def _upload_row(r: dict, index: int) -> rx.Component:
@@ -236,7 +240,7 @@ def bank_upload_page() -> rx.Component:
             rx.box(
                 rx.table.root(
                     rx.table.header(rx.table.row(
-                        rx.table.column_header_cell("", width="40px", text_align="center"),
+                        rx.table.column_header_cell(rx.checkbox(checked=BankUploadState.all_pending_selected, on_change=BankUploadState.select_all), width="40px", text_align="center"),
                         rx.table.column_header_cell("Transaction Ref"),
                         rx.table.column_header_cell("Date"),
                         rx.table.column_header_cell("Narration"),
