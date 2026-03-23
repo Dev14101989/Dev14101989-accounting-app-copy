@@ -2,9 +2,11 @@
 import json
 import reflex as rx
 from datetime import date as date_type
+from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr, num_to_words
+from accounting_app.state.close_utils import get_close_settings, is_date_locked, is_period_locked
 
 # Linkable transaction types for JE (from mapping.py LINKABLE_MAP)
 JE_LINKABLE = ["Invoice", "Bill", "JE", "ICJE", "Bank Payment", "Bank Receipt"]
@@ -12,6 +14,19 @@ JE_LINKABLE_DB = {
     "Invoice": "Invoice", "Bill": "Expense Bill", "JE": "Journal Entry",
     "ICJE": "Inter-Company JE", "Bank Payment": "Bank Payment", "Bank Receipt": "Bank Receipt",
 }
+
+LINKED_COL_KEYS = ["sr_number", "txn_type", "date", "amount", "name"]
+LINKED_COL_LABELS = {"sr_number": "Sr No.", "txn_type": "Type", "date": "Date", "amount": "Amount", "name": "Name"}
+
+
+def _sort_value_linked(d: dict, col: str):
+    if col == "amount": return d.get("amount", 0.0)
+    if col == "date":
+        v = d.get("date", "")
+        if "/" in v and len(v) == 10:
+            p = v.split("/"); return f"{p[2]}{p[1]}{p[0]}"
+        return v
+    return str(d.get(col, "")).lower()
 
 
 class JEAddState(rx.State):
@@ -41,8 +56,12 @@ class JEAddState(rx.State):
     linked_txn_srs: list[str] = []
     show_linked_modal: bool = False
     linkable_txns: list[dict] = []
-    linked_type_filter: str = ""
-    linked_search: str = ""
+    linked_applied_filters: dict = {}
+    linked_sort_keys: list[dict] = []
+    linked_lm_open: bool = False
+    linked_lm_col: str = ""
+    linked_lm_selected: list[str] = []
+    linked_lm_search: str = ""
 
     # Save state
     save_message: str = ""
@@ -170,8 +189,8 @@ class JEAddState(rx.State):
             self.save_message = "Please select an entity first"
             return
         self._load_linkable_txns()
-        self.linked_type_filter = ""
-        self.linked_search = ""
+        self.linked_applied_filters = {}
+        self.linked_sort_keys = []
         self.show_linked_modal = True
 
     def close_linked_modal(self):
@@ -222,11 +241,74 @@ class JEAddState(rx.State):
             for t in self.linkable_txns
         ]
 
-    def set_linked_type_filter(self, v: str):
-        self.linked_type_filter = v
+    def open_linked_filter_modal(self, col: str):
+        self.linked_lm_col = col
+        self.linked_lm_selected = list(self.linked_applied_filters.get(col, []))
+        self.linked_lm_search = ""
+        self.linked_lm_open = True
 
-    def set_linked_search(self, v: str):
-        self.linked_search = v
+    def close_linked_filter_modal(self):
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def set_linked_lm_search(self, v: str):
+        self.linked_lm_search = v
+
+    def toggle_linked_filter_item(self, val: str):
+        if val in self.linked_lm_selected:
+            self.linked_lm_selected = [v for v in self.linked_lm_selected if v != val]
+        else:
+            self.linked_lm_selected = self.linked_lm_selected + [val]
+
+    def select_all_linked_filter(self):
+        items = self._get_linked_modal_items()
+        self.linked_lm_selected = [item["value"] for item in items]
+
+    def clear_all_linked_filter(self):
+        self.linked_lm_selected = []
+
+    def apply_linked_filter(self):
+        col = self.linked_lm_col
+        if not col: return
+        self.linked_applied_filters = {**self.linked_applied_filters, col: list(self.linked_lm_selected)}
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def clear_linked_column_filter(self):
+        col = self.linked_lm_col
+        if not col: return
+        new_f = {**self.linked_applied_filters}
+        new_f.pop(col, None)
+        self.linked_applied_filters = new_f
+        self.linked_lm_open = False
+        self.linked_lm_col = ""
+
+    def toggle_linked_sort(self, col: str):
+        sort_keys = self.linked_sort_keys
+        existing_idx = None
+        for i, sk in enumerate(sort_keys):
+            if sk["col"] == col:
+                existing_idx = i; break
+        if existing_idx is not None:
+            if sort_keys[existing_idx]["dir"] == "asc":
+                self.linked_sort_keys = [{**sk, "dir": "desc"} if i == existing_idx else sk for i, sk in enumerate(sort_keys)]
+            else:
+                self.linked_sort_keys = [sk for i, sk in enumerate(sort_keys) if i != existing_idx]
+        else:
+            self.linked_sort_keys = sort_keys + [{"col": col, "dir": "asc"}]
+
+    def _get_linked_modal_items(self) -> list[dict]:
+        col = self.linked_lm_col
+        if not col: return []
+        if col == "amount":
+            pairs = sorted(set((d.get("amount", 0), d.get("amount_fmt", "")) for d in self.linkable_txns))
+            vals = [fmt for _, fmt in pairs if fmt]
+        else:
+            vals = sorted(set(str(d.get(col, "")) for d in self.linkable_txns if d.get(col, "") != ""))
+        search = self.linked_lm_search.lower()
+        if search:
+            vals = [v for v in vals if search in v.lower()]
+        return [{"value": v, "selected": "yes" if v in self.linked_lm_selected else "no"} for v in vals]
 
     # ── Computed vars ──
     @rx.var
@@ -316,16 +398,55 @@ class JEAddState(rx.State):
     @rx.var
     def filtered_linkable_txns(self) -> list[dict]:
         data = self.linkable_txns
-        if self.linked_type_filter:
-            data = [t for t in data if t["txn_type"] == self.linked_type_filter]
-        if self.linked_search:
-            s = self.linked_search.lower()
-            data = [t for t in data if s in t["sr_number"].lower() or s in t["name"].lower() or s in t["narration"].lower()]
+        for col, selected in self.linked_applied_filters.items():
+            if not selected: continue
+            if col == "amount":
+                data = [d for d in data if d.get("amount_fmt", "") in selected]
+            else:
+                data = [d for d in data if str(d.get(col, "")) in selected]
+        if self.linked_sort_keys:
+            sort_keys = self.linked_sort_keys
+            def _cmp(a, b):
+                for sk in sort_keys:
+                    ka = _sort_value_linked(a, sk["col"])
+                    kb = _sort_value_linked(b, sk["col"])
+                    if ka < kb: return -1 if sk["dir"] == "asc" else 1
+                    elif ka > kb: return 1 if sk["dir"] == "asc" else -1
+                return 0
+            data = sorted(data, key=cmp_to_key(_cmp))
         return data
 
     @rx.var
-    def linkable_type_labels(self) -> list[str]:
-        return list(JE_LINKABLE)
+    def linked_filter_modal_items(self) -> list[dict]:
+        return self._get_linked_modal_items()
+
+    @rx.var
+    def linked_lm_count(self) -> int:
+        return len(self.linked_lm_selected)
+
+    @rx.var
+    def linked_filter_active_flags(self) -> list[str]:
+        result = []
+        for col in LINKED_COL_KEYS:
+            result.append("active" if bool(self.linked_applied_filters.get(col)) else "")
+        return result
+
+    @rx.var
+    def linked_sort_indicators(self) -> list[str]:
+        result = []
+        for col in LINKED_COL_KEYS:
+            indicator = ""
+            for i, sk in enumerate(self.linked_sort_keys):
+                if sk["col"] == col:
+                    arrow = "\u2191" if sk["dir"] == "asc" else "\u2193"
+                    indicator = f"{arrow}{i+1}" if len(self.linked_sort_keys) > 1 else arrow
+                    break
+            result.append(indicator)
+        return result
+
+    @rx.var
+    def linked_lm_title(self) -> str:
+        return f"Filter: {LINKED_COL_LABELS.get(self.linked_lm_col, self.linked_lm_col)}"
 
     # ── Save ──
     def _generate_sr_number(self, client, entity_id: int) -> str:
@@ -359,6 +480,16 @@ class JEAddState(rx.State):
                 break
         if not entity_id:
             self.save_message = "Error: Please select an entity"
+            self.is_saving = False
+            return
+
+        cs = get_close_settings(client, entity_id)
+        if cs["closed_date"] and is_date_locked(self.je_date, cs["closed_date"]):
+            self.save_message = f"Cannot save: date falls on or before the closed date ({cs['closed_date']}) for this entity."
+            self.is_saving = False
+            return
+        if cs["closed_period"] and is_period_locked(self.period, cs["closed_period"]):
+            self.save_message = f"Cannot save: period falls on or before the closed period ({cs['closed_period']}) for this entity."
             self.is_saving = False
             return
 
@@ -497,12 +628,77 @@ def _linked_txn_row(t: dict) -> rx.Component:
     )
 
 
-def _linked_type_pill(label: str) -> rx.Component:
-    is_active = JEAddState.linked_type_filter == label
-    return rx.button(
-        label, on_click=JEAddState.set_linked_type_filter(label),
-        size="1", variant=rx.cond(is_active, "solid", "outline"),
-        color_scheme=rx.cond(is_active, "blue", "gray"),
+def _linked_filter_item_row(item: dict) -> rx.Component:
+    return rx.hstack(
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.text(item["value"], font_size="13px"),
+        on_click=JEAddState.toggle_linked_filter_item(item["value"]),
+        cursor="pointer", spacing="2", padding="4px 8px",
+        _hover={"bg": "#F3F4F6"}, border_radius="4px", width="100%",
+    )
+
+
+def _col_header_linked(label: str, col_index: int, col_key: str, **kwargs) -> rx.Component:
+    is_filtered = JEAddState.linked_filter_active_flags[col_index] == "active"
+    has_sort = JEAddState.linked_sort_indicators[col_index] != ""
+    is_active = is_filtered | has_sort
+    return rx.table.column_header_cell(
+        rx.hstack(
+            rx.hstack(
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
+                rx.text(JEAddState.linked_sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
+                spacing="1",
+                on_click=JEAddState.toggle_linked_sort(col_key),
+                cursor="pointer", _hover={"color": "#4F6EF7"},
+            ),
+            rx.icon_button(
+                rx.icon("list-filter", size=10),
+                on_click=JEAddState.open_linked_filter_modal(col_key),
+                variant="ghost", size="1",
+                color=rx.cond(is_filtered, "white", "#C4C9D4"),
+                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                border_radius="4px", padding="0", min_width="20px", height="20px",
+                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+            ),
+            spacing="1", align="center",
+        ),
+        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        **kwargs,
+    )
+
+
+def _linked_filter_modal() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(JEAddState.linked_lm_title),
+            rx.alert_dialog.description(rx.box(
+                rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                rx.input(value=JEAddState.linked_lm_search, on_change=JEAddState.set_linked_lm_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
+                rx.hstack(
+                    rx.button("Select All", on_click=JEAddState.select_all_linked_filter, variant="ghost", size="1", color_scheme="blue"),
+                    rx.button("Clear", on_click=JEAddState.clear_all_linked_filter, variant="ghost", size="1"),
+                    rx.spacer(),
+                    rx.text(JEAddState.linked_lm_count, " selected", font_size="11px", color="#9CA3AF"),
+                    spacing="2", margin_bottom="4px",
+                ),
+                rx.box(
+                    rx.foreach(JEAddState.linked_filter_modal_items, _linked_filter_item_row),
+                    max_height="240px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                ),
+            )),
+            rx.hstack(
+                rx.button("Clear Filter", on_click=JEAddState.clear_linked_column_filter, variant="ghost", color_scheme="red", size="2"),
+                rx.spacer(),
+                rx.button("Cancel", on_click=JEAddState.close_linked_filter_modal, variant="outline", size="2"),
+                rx.button("Apply", on_click=JEAddState.apply_linked_filter, color_scheme="blue", size="2"),
+                spacing="3", margin_top="16px", width="100%",
+            ),
+            on_escape_key_down=JEAddState.close_linked_filter_modal,
+            max_width="420px",
+        ),
+        open=JEAddState.linked_lm_open,
+        on_open_change=lambda v: JEAddState.close_linked_filter_modal(),
     )
 
 
@@ -586,14 +782,6 @@ def je_add_page() -> rx.Component:
             rx.alert_dialog.content(
                 rx.alert_dialog.title("Linked Transactions"),
                 rx.alert_dialog.description(rx.box(
-                    # Type filter pills
-                    rx.hstack(
-                        rx.button("All", on_click=JEAddState.set_linked_type_filter(""), size="1", variant=rx.cond(JEAddState.linked_type_filter == "", "solid", "outline"), color_scheme=rx.cond(JEAddState.linked_type_filter == "", "blue", "gray")),
-                        rx.foreach(JEAddState.linkable_type_labels, lambda label: _linked_type_pill(label)),
-                        spacing="2", flex_wrap="wrap", margin_bottom="8px",
-                    ),
-                    # Search
-                    rx.input(value=JEAddState.linked_search, on_change=JEAddState.set_linked_search, placeholder="Search sr no, name, narration...", size="2", margin_bottom="8px", width="100%"),
                     # Selected count
                     rx.text(JEAddState.linked_count, " transaction(s) selected", font_size="11px", color="#9CA3AF", margin_bottom="4px"),
                     # Transaction table
@@ -601,11 +789,11 @@ def je_add_page() -> rx.Component:
                         rx.table.root(
                             rx.table.header(rx.table.row(
                                 rx.table.column_header_cell("", width="30px"),
-                                rx.table.column_header_cell("Sr No."),
-                                rx.table.column_header_cell("Type"),
-                                rx.table.column_header_cell("Date"),
-                                rx.table.column_header_cell("Amount", text_align="right"),
-                                rx.table.column_header_cell("Name"),
+                                _col_header_linked("Sr No.", 0, "sr_number"),
+                                _col_header_linked("Type", 1, "txn_type"),
+                                _col_header_linked("Date", 2, "date"),
+                                _col_header_linked("Amount", 3, "amount", text_align="right"),
+                                _col_header_linked("Name", 4, "name"),
                             )),
                             rx.table.body(rx.foreach(JEAddState.filtered_linkable_txns, _linked_txn_row)),
                             width="100%",
@@ -624,6 +812,9 @@ def je_add_page() -> rx.Component:
             open=JEAddState.show_linked_modal,
             on_open_change=lambda v: JEAddState.close_linked_modal(),
         ),
+
+        # ── Linked Filter Modal ──
+        _linked_filter_modal(),
 
         min_height="100vh", bg="#F7F8FA", on_mount=JEAddState.load_data,
     ))

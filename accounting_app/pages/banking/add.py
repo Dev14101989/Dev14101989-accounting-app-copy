@@ -90,6 +90,9 @@ class BankAddState(rx.State):
         if not (row["entity_name"] and row["txn_date"] and row["gl_name"] and row["period"] and row["bank_name"] and row["amount"]):
             self.message = "Fill all required fields (Entity, Date, GL, Period, Bank, Amount)"
             return
+        if row.get("cc_json", "[]") == "[]":
+            self.message = "Set Cost Center before marking Done"
+            return
 
         client = get_client()
         if not client: return
@@ -171,7 +174,7 @@ def _bank_add_row(r: dict, index: int) -> rx.Component:
         rx.table.cell(rx.input(value=r["narration"], placeholder="Narration...", on_change=lambda v: BankAddState.update_row(r["id"], "narration", v), size="1"), min_width="110px"),
         rx.table.cell(
             rx.cond(is_done, rx.badge("Done", color_scheme="green", size="1"),
-                rx.button("Done", on_click=BankAddState.handle_done(r["id"]), size="1", color_scheme="green")),
+                rx.button("Done", on_click=BankAddState.handle_done(r["id"]), size="1", color_scheme="green", disabled=r["cc_json"] == "[]")),
             text_align="center", width="70px",
         ),
         rx.table.cell(rx.cond(is_done, rx.fragment(), rx.icon_button(rx.icon("x", size=12), on_click=BankAddState.remove_row(r["id"]), variant="ghost", color_scheme="red", size="1")), width="30px"),
@@ -210,7 +213,7 @@ def bank_add_page() -> rx.Component:
                             rx.table.column_header_cell("GL *", min_width="120px"),
                             rx.table.column_header_cell("Period *", min_width="90px"),
                             rx.table.column_header_cell("Bank Name *", min_width="120px"),
-                            rx.table.column_header_cell("Cost Center", min_width="80px"),
+                            rx.table.column_header_cell("Cost Center *", min_width="80px"),
                             rx.table.column_header_cell("Amount *", min_width="100px", text_align="right"),
                             rx.table.column_header_cell("Doc Link", min_width="90px"),
                             rx.table.column_header_cell("Narration", min_width="110px"),

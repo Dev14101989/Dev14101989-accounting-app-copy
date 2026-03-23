@@ -40,6 +40,14 @@ class BankExcludedState(rx.State):
     def toggle_select(self, item_id: int):
         self.items = [{**i, "selected": "yes" if i["selected"] == "no" else "no"} if i["id"] == item_id else i for i in self.items]
 
+    def select_all(self, v: bool):
+        val = "yes" if v else "no"
+        self.items = [{**i, "selected": val} for i in self.items]
+
+    @rx.var
+    def all_selected(self) -> bool:
+        return len(self.items) > 0 and all(i["selected"] == "yes" for i in self.items)
+
     def include_item(self, item_id: int):
         """Move back to Pending (Clear stage)."""
         client = get_client()
@@ -86,7 +94,7 @@ def bank_excluded_page() -> rx.Component:
             rx.box(
                 rx.table.root(
                     rx.table.header(rx.table.row(
-                        rx.table.column_header_cell("", width="35px"),
+                        rx.table.column_header_cell(rx.checkbox(checked=BankExcludedState.all_selected, on_change=BankExcludedState.select_all), width="35px"),
                         rx.table.column_header_cell("Txn Ref"),
                         rx.table.column_header_cell("Date"),
                         rx.table.column_header_cell("Entity"),

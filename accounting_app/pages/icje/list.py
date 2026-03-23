@@ -5,6 +5,7 @@ from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr
+from accounting_app.state.close_utils import get_all_close_settings, is_date_locked, is_period_locked
 
 
 # ── Column definitions ──
@@ -94,6 +95,7 @@ class ICJEListState(rx.State):
             "sr_number, date, entity_id, period, narration, document_number, document_link, is_draft, is_void, void_date, gl_id, name, debit, credit, linked_transaction_number, subsidiary_entity_id, entity:entity_id(name), gl:gl_id(name), subsidiary:subsidiary_entity_id(name)"
         ).eq("transaction_type", "Inter-Company JE").order("sr_number", desc=True).execute()
         rows = res.data or []
+        close_settings = get_all_close_settings(client)
 
         groups: dict = {}
         for r in rows:
@@ -127,6 +129,7 @@ class ICJEListState(rx.State):
                     "document_number": r.get("document_number", "") or "",
                     "date": display_date,
                     "period": r.get("period", ""),
+                    "entity_id": r.get("entity_id"),
                     "entity_name": entity_name,
                     "narration": r.get("narration", "") or "",
                     "document_link": r.get("document_link", "") or "",
@@ -170,6 +173,11 @@ class ICJEListState(rx.State):
             g["all_gl_names"] = ", ".join(g["all_gl_names"])
             g["all_entities"] = ", ".join(g["all_entities"])
             del g["names_collected"]
+            eid = g.get("entity_id")
+            cs = close_settings.get(eid, {}) if eid else {}
+            dl = is_date_locked(g["date"], cs.get("closed_date", "")) if cs.get("closed_date") else False
+            pl = is_period_locked(g["period"], cs.get("closed_period", "")) if cs.get("closed_period") else False
+            g["is_locked"] = "yes" if (dl and pl) else "no"
 
         self.je_list = list(groups.values())
 
@@ -634,7 +642,11 @@ def _je_row(je: dict, index: int) -> rx.Component:
             rx.table.cell(
                 rx.hstack(
                     rx.button("View", on_click=ICJEListState.view_je_page(je["sr_number"]), variant="outline", color_scheme="violet", size="1"),
-                    rx.button("Edit", on_click=ICJEListState.edit_je(je["sr_number"]), variant="outline", size="1"),
+                    rx.cond(
+                        je["is_locked"] == "yes",
+                        rx.button("Edit", variant="outline", size="1", disabled=True, color="#9CA3AF", cursor="not-allowed"),
+                        rx.button("Edit", on_click=ICJEListState.edit_je(je["sr_number"]), variant="outline", size="1"),
+                    ),
                     rx.button("Copy", on_click=ICJEListState.copy_je(je["sr_number"]), variant="outline", color_scheme="green", size="1"),
                     spacing="2",
                 ),

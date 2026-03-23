@@ -2,9 +2,30 @@
 import json
 import reflex as rx
 from datetime import datetime
+from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr
+
+
+# ── Column definitions ──
+TB_COL_KEYS = ["gl_name", "t1", "t2", "s1", "s2", "dr_val", "cr_val"]
+TB_COL_LABELS = {
+    "gl_name": "GL Name",
+    "t1": "GL Type 1",
+    "t2": "GL Type 2",
+    "s1": "GL SubType 1",
+    "s2": "GL SubType 2",
+    "dr_val": "Debit (₹)",
+    "cr_val": "Credit (₹)",
+}
+
+
+def _sort_value_tb(d: dict, col: str):
+    """Return a comparable value for sorting."""
+    if col in ("dr_val", "cr_val"):
+        return d.get(col, 0.0)
+    return str(d.get(col, "")).lower()
 
 
 class TBState(rx.State):
@@ -17,8 +38,25 @@ class TBState(rx.State):
     total_dr: float = 0.0
     total_cr: float = 0.0
     show_entity_picker: bool = False
-    filter_search: str = ""
     message: str = ""
+
+    # Per-column multi-select filters: col_key -> list of selected values
+    applied_filters: dict = {}
+
+    # Amount range filters
+    amount_range_min: str = ""
+    amount_range_max: str = ""
+
+    # Sort: list of {col, dir} for multi-sort
+    sort_keys: list[dict] = []
+
+    # Filter modal state
+    filter_modal_open: bool = False
+    filter_modal_col: str = ""
+    filter_modal_selected: list[str] = []
+    filter_modal_search: str = ""
+    filter_modal_range_from: str = ""
+    filter_modal_range_to: str = ""
 
     def load_data(self):
         client = get_client()
@@ -49,7 +87,6 @@ class TBState(rx.State):
     def diff_fmt(self) -> str: return fmt_inr(abs(self.total_dr - self.total_cr))
 
     def set_as_on_date(self, v: str): self.as_on_date = v
-    def set_filter_search(self, v: str): self.filter_search = v
 
     def toggle_entity_picker(self): self.show_entity_picker = not self.show_entity_picker
     def close_entity_picker(self): self.show_entity_picker = False
@@ -86,13 +123,11 @@ class TBState(rx.State):
         as_on_d = self._parse_date(self.as_on_date)
         if not as_on_d: self.message = "Invalid date"; return
 
-        # Fetch ALL transactions for selected entities up to as_on_date
         res = client.table("transactions_data").select(
             "gl_id, debit, credit, date"
         ).in_("entity_id", entity_ids).order("date").execute()
         all_rows = res.data or []
 
-        # Sum Dr−Cr per gl_id, only for dates <= as_on_date
         bal_map: dict = {}
         for r in all_rows:
             rd = self._parse_date(self._fmt_db_date(str(r.get("date", ""))))
@@ -103,7 +138,6 @@ class TBState(rx.State):
             cr = float(r.get("credit", 0) or 0)
             bal_map[gl_id] = bal_map.get(gl_id, 0) + dr - cr
 
-        # Build rows from GL master, only non-zero
         gl_map = {g["id"]: g for g in self.gl_accounts}
         rows = []
         for gl_id, bal in bal_map.items():
@@ -132,14 +166,199 @@ class TBState(rx.State):
         self.message = f"{len(rows)} GL accounts"
 
     def nav_gl_view(self, gl_name: str):
-        """Navigate to GL View for this GL."""
         return rx.redirect(f"/gl-view")
+
+    # ── Filter modal ──
+    def open_filter_modal(self, col: str):
+        self.filter_modal_col = col
+        self.filter_modal_selected = list(self.applied_filters.get(col, []))
+        self.filter_modal_search = ""
+        if col in ("dr_val", "cr_val"):
+            self.filter_modal_range_from = self.amount_range_min
+            self.filter_modal_range_to = self.amount_range_max
+        else:
+            self.filter_modal_range_from = ""
+            self.filter_modal_range_to = ""
+        self.filter_modal_open = True
+
+    def close_filter_modal(self):
+        self.filter_modal_open = False
+        self.filter_modal_col = ""
+
+    def set_filter_modal_search(self, v: str):
+        self.filter_modal_search = v
+
+    def set_filter_modal_range_from(self, v: str):
+        self.filter_modal_range_from = v
+
+    def set_filter_modal_range_to(self, v: str):
+        self.filter_modal_range_to = v
+
+    def toggle_filter_item(self, val: str):
+        if val in self.filter_modal_selected:
+            self.filter_modal_selected = [v for v in self.filter_modal_selected if v != val]
+        else:
+            self.filter_modal_selected = self.filter_modal_selected + [val]
+
+    def select_all_filter_items(self):
+        items = self._get_modal_items()
+        all_vals = [item["value"] for item in items]
+        self.filter_modal_selected = all_vals
+
+    def clear_all_filter_items(self):
+        self.filter_modal_selected = []
+
+    def apply_filter(self):
+        col = self.filter_modal_col
+        if not col:
+            return
+        self.applied_filters = {
+            **self.applied_filters,
+            col: list(self.filter_modal_selected),
+        }
+        if col in ("dr_val", "cr_val"):
+            self.amount_range_min = self.filter_modal_range_from
+            self.amount_range_max = self.filter_modal_range_to
+        self.filter_modal_open = False
+        self.filter_modal_col = ""
+
+    def clear_column_filter(self):
+        col = self.filter_modal_col
+        if not col:
+            return
+        new_filters = {**self.applied_filters}
+        new_filters.pop(col, None)
+        self.applied_filters = new_filters
+        if col in ("dr_val", "cr_val"):
+            self.amount_range_min = ""
+            self.amount_range_max = ""
+        self.filter_modal_open = False
+        self.filter_modal_col = ""
+
+    def clear_all_filters(self):
+        self.applied_filters = {}
+        self.amount_range_min = ""
+        self.amount_range_max = ""
+        self.sort_keys = []
+
+    def _get_modal_items(self) -> list[dict]:
+        col = self.filter_modal_col
+        if not col:
+            return []
+        if col == "dr_val":
+            pairs = sorted(set((r.get("dr_val", 0), r.get("dr_fmt", "")) for r in self.tb_rows))
+            vals = [fmt for _, fmt in pairs if fmt]
+        elif col == "cr_val":
+            pairs = sorted(set((r.get("cr_val", 0), r.get("cr_fmt", "")) for r in self.tb_rows))
+            vals = [fmt for _, fmt in pairs if fmt]
+        else:
+            vals = sorted(set(str(r.get(col, "")) for r in self.tb_rows if r.get(col, "") != ""))
+        search = self.filter_modal_search.lower()
+        if search:
+            vals = [v for v in vals if search in v.lower()]
+        return [{"value": v, "selected": "yes" if v in self.filter_modal_selected else "no"} for v in vals]
+
+    @rx.var
+    def filter_modal_items(self) -> list[dict]:
+        return self._get_modal_items()
+
+    @rx.var
+    def filter_modal_title(self) -> str:
+        return f"Filter: {TB_COL_LABELS.get(self.filter_modal_col, self.filter_modal_col)}"
+
+    @rx.var
+    def show_range_inputs(self) -> bool:
+        return self.filter_modal_col in ("dr_val", "cr_val")
+
+    @rx.var
+    def filter_modal_count(self) -> int:
+        return len(self.filter_modal_selected)
+
+    def toggle_sort(self, col: str):
+        existing_idx = None
+        for i, sk in enumerate(self.sort_keys):
+            if sk["col"] == col:
+                existing_idx = i
+                break
+        if existing_idx is not None:
+            if self.sort_keys[existing_idx]["dir"] == "asc":
+                self.sort_keys = [
+                    {**sk, "dir": "desc"} if i == existing_idx else sk
+                    for i, sk in enumerate(self.sort_keys)
+                ]
+            else:
+                self.sort_keys = [sk for i, sk in enumerate(self.sort_keys) if i != existing_idx]
+        else:
+            self.sort_keys = self.sort_keys + [{"col": col, "dir": "asc"}]
+
+    @rx.var
+    def sort_indicators(self) -> list[str]:
+        """Returns sort indicator string for each column in TB_COL_KEYS order."""
+        result = []
+        for col in TB_COL_KEYS:
+            indicator = ""
+            for i, sk in enumerate(self.sort_keys):
+                if sk["col"] == col:
+                    arrow = "\u2191" if sk["dir"] == "asc" else "\u2193"
+                    indicator = f"{arrow}{i+1}" if len(self.sort_keys) > 1 else arrow
+                    break
+            result.append(indicator)
+        return result
+
+    @rx.var
+    def filter_active_flags(self) -> list[str]:
+        """Returns 'active' or '' for each column in TB_COL_KEYS order."""
+        result = []
+        for col in TB_COL_KEYS:
+            has = bool(self.applied_filters.get(col))
+            if col in ("dr_val", "cr_val"):
+                has = has or bool(self.amount_range_min) or bool(self.amount_range_max)
+            result.append("active" if has else "")
+        return result
 
     @rx.var
     def filtered_rows(self) -> list[dict]:
-        if not self.filter_search: return self.tb_rows
-        s = self.filter_search.lower()
-        return [r for r in self.tb_rows if s in r["gl_name"].lower() or s in r["t1"].lower() or s in r["t2"].lower() or s in r["s1"].lower() or s in r["s2"].lower()]
+        data = self.tb_rows
+
+        # Per-column multi-select filters
+        for col, selected in self.applied_filters.items():
+            if not selected:
+                continue
+            if col == "dr_val":
+                data = [r for r in data if r.get("dr_fmt", "") in selected]
+            elif col == "cr_val":
+                data = [r for r in data if r.get("cr_fmt", "") in selected]
+            else:
+                data = [r for r in data if str(r.get(col, "")) in selected]
+
+        # Amount range filter (applies to both dr_val and cr_val)
+        if self.amount_range_min:
+            try:
+                mn = float(self.amount_range_min)
+                data = [r for r in data if r.get("dr_val", 0) >= mn or r.get("cr_val", 0) >= mn]
+            except ValueError:
+                pass
+        if self.amount_range_max:
+            try:
+                mx = float(self.amount_range_max)
+                data = [r for r in data if r.get("dr_val", 0) <= mx or r.get("cr_val", 0) <= mx]
+            except ValueError:
+                pass
+
+        # Multi-column sort
+        if self.sort_keys:
+            def compare(a, b):
+                for sk in self.sort_keys:
+                    ka = _sort_value_tb(a, sk["col"])
+                    kb = _sort_value_tb(b, sk["col"])
+                    if ka < kb:
+                        return -1 if sk["dir"] == "asc" else 1
+                    elif ka > kb:
+                        return 1 if sk["dir"] == "asc" else -1
+                return 0
+            data = sorted(data, key=cmp_to_key(compare))
+
+        return data
 
 
 # ── Render ──
@@ -167,6 +386,146 @@ def _tb_row(row: dict, index: int) -> rx.Component:
     )
 
 
+def _filter_item_row_tb(item: dict) -> rx.Component:
+    """Checkbox-like row for filter modal."""
+    return rx.hstack(
+        rx.cond(
+            item["selected"] == "yes",
+            rx.icon("square-check", size=14, color="#4F6EF7"),
+            rx.icon("square", size=14, color="#D1D5DB"),
+        ),
+        rx.text(item["value"], font_size="13px"),
+        on_click=TBState.toggle_filter_item(item["value"]),
+        cursor="pointer",
+        spacing="2",
+        padding="4px 8px",
+        _hover={"bg": "#F3F4F6"},
+        border_radius="4px",
+        width="100%",
+    )
+
+
+def _col_header_tb(label: str, col_index: int, col_key: str, **kwargs) -> rx.Component:
+    """Column header with sort toggle and filter icon."""
+    is_filtered = TBState.filter_active_flags[col_index] == "active"
+    has_sort = TBState.sort_indicators[col_index] != ""
+    is_active = is_filtered | has_sort
+    return rx.table.column_header_cell(
+        rx.hstack(
+            rx.hstack(
+                rx.text(
+                    label, font_size="11px", font_weight="600",
+                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                ),
+                rx.text(
+                    TBState.sort_indicators[col_index],
+                    font_size="10px", color="#4F6EF7", font_weight="700",
+                ),
+                spacing="1",
+                on_click=TBState.toggle_sort(col_key),
+                cursor="pointer",
+                _hover={"color": "#4F6EF7"},
+            ),
+            rx.box(
+                rx.icon_button(
+                    rx.icon("list-filter", size=10),
+                    on_click=TBState.open_filter_modal(col_key),
+                    variant="ghost",
+                    size="1",
+                    color=rx.cond(is_filtered, "white", "#C4C9D4"),
+                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    border_radius="4px",
+                    padding="0",
+                    min_width="20px",
+                    height="20px",
+                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                ),
+                position="relative",
+            ),
+            spacing="1", align="center",
+        ),
+        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        **kwargs,
+    )
+
+
+def _filter_modal_tb() -> rx.Component:
+    """Filter modal dialog — shared across all columns."""
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(TBState.filter_modal_title),
+            rx.alert_dialog.description(
+                rx.box(
+                    # Range inputs (dr_val/cr_val)
+                    rx.cond(
+                        TBState.show_range_inputs,
+                        rx.box(
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.hstack(
+                                rx.input(
+                                    value=TBState.filter_modal_range_from,
+                                    on_change=TBState.set_filter_modal_range_from,
+                                    placeholder="From",
+                                    size="2", flex="1",
+                                ),
+                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.input(
+                                    value=TBState.filter_modal_range_to,
+                                    on_change=TBState.set_filter_modal_range_to,
+                                    placeholder="To",
+                                    size="2", flex="1",
+                                ),
+                                spacing="2", align="center",
+                            ),
+                            margin_bottom="12px",
+                            padding_bottom="12px",
+                            border_bottom="1px solid #E5E7EB",
+                        ),
+                        rx.fragment(),
+                    ),
+                    # Search within values
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.input(
+                        value=TBState.filter_modal_search,
+                        on_change=TBState.set_filter_modal_search,
+                        placeholder="Search values...",
+                        size="2", margin_bottom="8px", width="100%",
+                    ),
+                    # Select All / Clear
+                    rx.hstack(
+                        rx.button("Select All", on_click=TBState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
+                        rx.button("Clear", on_click=TBState.clear_all_filter_items, variant="ghost", size="1"),
+                        rx.spacer(),
+                        rx.text(TBState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        spacing="2", margin_bottom="4px",
+                    ),
+                    # Checkbox list
+                    rx.box(
+                        rx.foreach(TBState.filter_modal_items, _filter_item_row_tb),
+                        max_height="260px",
+                        overflow_y="auto",
+                        border="1px solid #E5E7EB",
+                        border_radius="6px",
+                        padding="4px",
+                    ),
+                ),
+            ),
+            # Actions
+            rx.hstack(
+                rx.button("Clear Filter", on_click=TBState.clear_column_filter, variant="ghost", color_scheme="red", size="2"),
+                rx.spacer(),
+                rx.button("Cancel", on_click=TBState.close_filter_modal, variant="outline", size="2"),
+                rx.button("Apply", on_click=TBState.apply_filter, color_scheme="blue", size="2"),
+                spacing="3", margin_top="16px", width="100%",
+            ),
+            on_escape_key_down=TBState.close_filter_modal,
+        ),
+        open=TBState.filter_modal_open,
+        on_open_change=lambda v: TBState.close_filter_modal(),
+    )
+
+
 def trial_balance_page() -> rx.Component:
     return layout(rx.box(
         # Top bar
@@ -191,7 +550,6 @@ def trial_balance_page() -> rx.Component:
                     rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"), rx.button(TBState.entity_display, on_click=TBState.toggle_entity_picker, variant="outline", size="2", margin_top="4px", width="100%"), flex="1.5"),
                     rx.box(rx.text("As On Date *", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=TBState.as_on_date, on_change=TBState.set_as_on_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
                     rx.box(rx.text("", font_size="11px"), rx.button("Generate", on_click=TBState.load_tb, size="2", color_scheme="blue", margin_top="18px", disabled=rx.cond(TBState.can_view, False, True)), flex="0.5"),
-                    rx.box(rx.text("Search", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=TBState.filter_search, on_change=TBState.set_filter_search, placeholder="Filter GL name, type...", size="2", margin_top="4px"), flex="1.5"),
                     spacing="4", width="100%",
                 ),
                 bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="16px",
@@ -213,13 +571,13 @@ def trial_balance_page() -> rx.Component:
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
-                                rx.table.column_header_cell("GL Name", min_width="160px"),
-                                rx.table.column_header_cell("GL Type 1", min_width="90px"),
-                                rx.table.column_header_cell("GL Type 2", min_width="100px"),
-                                rx.table.column_header_cell("GL SubType 1", min_width="90px"),
-                                rx.table.column_header_cell("GL SubType 2", min_width="100px"),
-                                rx.table.column_header_cell(rx.text("Debit (₹)", color="#4F6EF7"), min_width="110px", text_align="right"),
-                                rx.table.column_header_cell(rx.text("Credit (₹)", color="#30A46C"), min_width="110px", text_align="right"),
+                                _col_header_tb("GL Name", 0, "gl_name", min_width="160px"),
+                                _col_header_tb("GL Type 1", 1, "t1", min_width="90px"),
+                                _col_header_tb("GL Type 2", 2, "t2", min_width="100px"),
+                                _col_header_tb("GL SubType 1", 3, "s1", min_width="90px"),
+                                _col_header_tb("GL SubType 2", 4, "s2", min_width="100px"),
+                                _col_header_tb("Debit (₹)", 5, "dr_val", min_width="110px", text_align="right"),
+                                _col_header_tb("Credit (₹)", 6, "cr_val", min_width="110px", text_align="right"),
                             )),
                             rx.table.body(rx.foreach(TBState.filtered_rows, lambda row, idx: _tb_row(row, idx))),
                             width="100%",
@@ -246,5 +604,6 @@ def trial_balance_page() -> rx.Component:
             ),
             max_width="1400px", margin="0 auto", padding="20px 24px 60px",
         ),
+        _filter_modal_tb(),
         min_height="100vh", bg="#F7F8FA", on_mount=TBState.load_data,
     ))

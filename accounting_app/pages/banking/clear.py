@@ -1,9 +1,32 @@
 """Bank Clear — GL split popup, CC, send to Approve."""
 import json
+from functools import cmp_to_key
 import reflex as rx
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
 from accounting_app.components.formatters import fmt_inr
+from accounting_app.state.close_utils import get_close_settings, is_date_locked, is_period_locked
+
+
+CLEAR_COL_KEYS = ["txn_ref", "date", "entity_name", "bank_name", "narration", "amount"]
+CLEAR_COL_LABELS = {
+    "txn_ref": "Txn Ref", "date": "Date", "entity_name": "Entity",
+    "bank_name": "Bank", "narration": "Bank Narration", "amount": "Amount",
+}
+
+def _sort_value_clear(d: dict, col: str):
+    if col == "amount": return d.get("amount", 0.0)
+    if col == "date":
+        v = d.get("date", "")
+        if "/" in v and len(v) == 10:
+            p = v.split("/"); return f"{p[2]}{p[1]}{p[0]}"
+        return v
+    return str(d.get(col, "")).lower()
+
+def _date_to_sortable_clear(d: str) -> str:
+    if "/" in d and len(d) == 10:
+        p = d.split("/"); return f"{p[2]}{p[1]}{p[0]}"
+    return d
 
 
 class BankClearState(rx.State):
@@ -59,7 +82,7 @@ class BankClearState(rx.State):
                 "amount_str": str(r.get("amount", 0)),
                 "amount_fmt": fmt_inr(float(r.get("amount", 0))),
                 "selected": "no",
-                "sw_date": sw.get("txn_date", ""),
+                "sw_date": sw.get("txn_date", "") or self._fmt_date(r.get("txn_date")),
                 "sw_period": sw.get("period", ""),
                 "sw_doc_link": sw.get("doc_link", ""),
                 "sw_narration": sw.get("narration", ""),
@@ -78,6 +101,168 @@ class BankClearState(rx.State):
     def item_count(self) -> int: return len(self.items)
     @rx.var
     def selected_count(self) -> int: return len([i for i in self.items if i["selected"] == "yes"])
+
+    # JE-style filter / sort
+    applied_filters: dict = {}
+    date_range_from: str = ""
+    date_range_to: str = ""
+    amount_range_min: str = ""
+    amount_range_max: str = ""
+    sort_keys: list[dict] = []
+    filter_modal_open: bool = False
+    filter_modal_col: str = ""
+    filter_modal_selected: list[str] = []
+    filter_modal_search: str = ""
+    filter_modal_range_from: str = ""
+    filter_modal_range_to: str = ""
+
+    def open_filter_modal(self, col: str):
+        self.filter_modal_col = col
+        self.filter_modal_selected = list(self.applied_filters.get(col, []))
+        self.filter_modal_search = ""
+        if col == "date":
+            self.filter_modal_range_from = self.date_range_from
+            self.filter_modal_range_to = self.date_range_to
+        elif col == "amount":
+            self.filter_modal_range_from = self.amount_range_min
+            self.filter_modal_range_to = self.amount_range_max
+        else:
+            self.filter_modal_range_from = ""; self.filter_modal_range_to = ""
+        self.filter_modal_open = True
+
+    def close_filter_modal(self): self.filter_modal_open = False; self.filter_modal_col = ""
+    def set_filter_modal_search(self, v: str): self.filter_modal_search = v
+    def set_filter_modal_range_from(self, v: str): self.filter_modal_range_from = v
+    def set_filter_modal_range_to(self, v: str): self.filter_modal_range_to = v
+
+    def toggle_filter_item(self, val: str):
+        if val in self.filter_modal_selected:
+            self.filter_modal_selected = [v for v in self.filter_modal_selected if v != val]
+        else:
+            self.filter_modal_selected = self.filter_modal_selected + [val]
+
+    def select_all_filter_items(self):
+        self.filter_modal_selected = [item["value"] for item in self._get_modal_items()]
+    def clear_all_filter_items(self): self.filter_modal_selected = []
+
+    def apply_filter(self):
+        col = self.filter_modal_col
+        if not col: return
+        self.applied_filters = {**self.applied_filters, col: list(self.filter_modal_selected)}
+        if col == "date":
+            self.date_range_from = self.filter_modal_range_from
+            self.date_range_to = self.filter_modal_range_to
+        elif col == "amount":
+            self.amount_range_min = self.filter_modal_range_from
+            self.amount_range_max = self.filter_modal_range_to
+        self.filter_modal_open = False; self.filter_modal_col = ""
+
+    def clear_column_filter(self):
+        col = self.filter_modal_col
+        if not col: return
+        new_filters = {**self.applied_filters}; new_filters.pop(col, None)
+        self.applied_filters = new_filters
+        if col == "date": self.date_range_from = ""; self.date_range_to = ""
+        elif col == "amount": self.amount_range_min = ""; self.amount_range_max = ""
+        self.filter_modal_open = False; self.filter_modal_col = ""
+
+    def clear_all_filters(self):
+        self.applied_filters = {}; self.date_range_from = ""; self.date_range_to = ""
+        self.amount_range_min = ""; self.amount_range_max = ""; self.sort_keys = []
+
+    def _get_modal_items(self) -> list[dict]:
+        col = self.filter_modal_col
+        if not col: return []
+        if col == "amount":
+            vals = sorted(set(d.get("amount_fmt", "") for d in self.items if d.get("amount_fmt", "")))
+        else:
+            vals = sorted(set(str(d.get(col, "")) for d in self.items if d.get(col, "") != ""))
+        search = self.filter_modal_search.lower()
+        if search: vals = [v for v in vals if search in v.lower()]
+        return [{"value": v, "selected": "yes" if v in self.filter_modal_selected else "no"} for v in vals]
+
+    @rx.var
+    def filter_modal_items(self) -> list[dict]: return self._get_modal_items()
+    @rx.var
+    def filter_modal_title(self) -> str:
+        return f"Filter: {CLEAR_COL_LABELS.get(self.filter_modal_col, self.filter_modal_col)}"
+    @rx.var
+    def show_range_inputs(self) -> bool: return self.filter_modal_col in ("date", "amount")
+    @rx.var
+    def filter_modal_count(self) -> int: return len(self.filter_modal_selected)
+
+    def toggle_sort(self, col: str):
+        existing_idx = None
+        for i, sk in enumerate(self.sort_keys):
+            if sk["col"] == col: existing_idx = i; break
+        if existing_idx is not None:
+            if self.sort_keys[existing_idx]["dir"] == "asc":
+                self.sort_keys = [{**sk, "dir": "desc"} if i == existing_idx else sk for i, sk in enumerate(self.sort_keys)]
+            else:
+                self.sort_keys = [sk for i, sk in enumerate(self.sort_keys) if i != existing_idx]
+        else:
+            self.sort_keys = self.sort_keys + [{"col": col, "dir": "asc"}]
+
+    @rx.var
+    def sort_indicators(self) -> list[str]:
+        result = []
+        for col in CLEAR_COL_KEYS:
+            indicator = ""
+            for i, sk in enumerate(self.sort_keys):
+                if sk["col"] == col:
+                    arrow = "\u2191" if sk["dir"] == "asc" else "\u2193"
+                    indicator = f"{arrow}{i+1}" if len(self.sort_keys) > 1 else arrow; break
+            result.append(indicator)
+        return result
+
+    @rx.var
+    def filter_active_flags(self) -> list[str]:
+        result = []
+        for col in CLEAR_COL_KEYS:
+            has = bool(self.applied_filters.get(col))
+            if col == "date": has = has or bool(self.date_range_from) or bool(self.date_range_to)
+            elif col == "amount": has = has or bool(self.amount_range_min) or bool(self.amount_range_max)
+            result.append("active" if has else "")
+        return result
+
+    def select_all(self, v: bool):
+        val = "yes" if v else "no"
+        self.items = [{**i, "selected": val} for i in self.items]
+
+    @rx.var
+    def all_selected(self) -> bool:
+        return len(self.items) > 0 and all(i["selected"] == "yes" for i in self.items)
+
+    @rx.var
+    def filtered_sorted_items(self) -> list[dict]:
+        data = self.items
+        for col, selected in self.applied_filters.items():
+            if not selected: continue
+            if col == "amount":
+                data = [d for d in data if d.get("amount_fmt", "") in selected]
+            else:
+                data = [d for d in data if str(d.get(col, "")) in selected]
+        if self.date_range_from:
+            from_s = _date_to_sortable_clear(self.date_range_from)
+            data = [d for d in data if _date_to_sortable_clear(d.get("date", "")) >= from_s]
+        if self.date_range_to:
+            to_s = _date_to_sortable_clear(self.date_range_to)
+            data = [d for d in data if _date_to_sortable_clear(d.get("date", "")) <= to_s]
+        if self.amount_range_min:
+            try: mn = float(self.amount_range_min); data = [d for d in data if d.get("amount", 0) >= mn]
+            except: pass
+        if self.amount_range_max:
+            try: mx = float(self.amount_range_max); data = [d for d in data if d.get("amount", 0) <= mx]
+            except: pass
+        if self.sort_keys:
+            def compare(a, b):
+                for sk in self.sort_keys:
+                    ka = _sort_value_clear(a, sk["col"]); kb = _sort_value_clear(b, sk["col"])
+                    if ka < kb: return -1 if sk["dir"] == "asc" else 1
+                    elif ka > kb: return 1 if sk["dir"] == "asc" else -1
+                return 0
+            data = sorted(data, key=cmp_to_key(compare))
+        return data
 
     def toggle_select(self, item_id: int):
         self.items = [{**i, "selected": "yes" if i["selected"] == "no" else "no"} if i["id"] == item_id else i for i in self.items]
@@ -171,6 +356,10 @@ class BankClearState(rx.State):
         except: gl_lines = []
         if not gl_lines or not item["sw_period"]:
             self.message = "Set GL lines and Period before clearing"; return
+        try: cc_allocs_check = json.loads(item.get("sw_cc_json", "[]"))
+        except: cc_allocs_check = []
+        if not cc_allocs_check:
+            self.message = "Set Cost Center before clearing"; return
 
         # Validate total
         gl_total = sum(float(l["amount"]) for l in gl_lines if l.get("amount"))
@@ -182,6 +371,16 @@ class BankClearState(rx.State):
         entity_id = next((e["id"] for e in self.entities if e["name"] == item["entity_name"]), None)
         bank_gl_id = int(item["bank_gl_id"]) if item.get("bank_gl_id") else None
         if not entity_id or not bank_gl_id: self.message = "Error: Invalid entity/bank"; return
+
+        cs = get_close_settings(client, entity_id)
+        sw_date = item.get("sw_date", "")
+        sw_period = item.get("sw_period", "")
+        if cs["closed_date"] and sw_date and is_date_locked(sw_date, cs["closed_date"]):
+            self.message = f"Cannot clear: date falls on or before the closed date ({cs['closed_date']}) for this entity."
+            return
+        if cs["closed_period"] and sw_period and is_period_locked(sw_period, cs["closed_period"]):
+            self.message = f"Cannot clear: period falls on or before the closed period ({cs['closed_period']}) for this entity."
+            return
 
         try:
             sw_date = item["sw_date"] or item["date"]
@@ -273,6 +472,93 @@ def _cc_row(a: dict, index: int) -> rx.Component:
         rx.table.cell(rx.icon_button(rx.icon("x", size=14), on_click=BankClearState.remove_cc_row(index), variant="ghost", color_scheme="red", size="1"), width="40px"),
     )
 
+def _filter_item_row_clear(item: dict) -> rx.Component:
+    return rx.hstack(
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.text(item["value"], font_size="13px"),
+        on_click=BankClearState.toggle_filter_item(item["value"]),
+        cursor="pointer", spacing="2", padding="4px 8px",
+        _hover={"bg": "#F3F4F6"}, border_radius="4px", width="100%",
+    )
+
+
+def _col_header_clear(label: str, col_index: int, col_key: str, **kwargs) -> rx.Component:
+    is_filtered = BankClearState.filter_active_flags[col_index] == "active"
+    has_sort = BankClearState.sort_indicators[col_index] != ""
+    is_active = is_filtered | has_sort
+    return rx.table.column_header_cell(
+        rx.hstack(
+            rx.hstack(
+                rx.text(label, font_size="9px", font_weight="700", color=rx.cond(is_active, "#4F6EF7", "inherit")),
+                rx.text(BankClearState.sort_indicators[col_index], font_size="9px", color="#4F6EF7", font_weight="700"),
+                spacing="1", on_click=BankClearState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4F6EF7"},
+            ),
+            rx.icon_button(
+                rx.icon("list-filter", size=10),
+                on_click=BankClearState.open_filter_modal(col_key),
+                variant="ghost", size="1",
+                color=rx.cond(is_filtered, "white", "#C4C9D4"),
+                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                border_radius="4px", padding="0", min_width="20px", height="20px",
+                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+            ),
+            spacing="1", align="center",
+        ),
+        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        **kwargs,
+    )
+
+
+def _filter_modal_clear() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(BankClearState.filter_modal_title),
+            rx.alert_dialog.description(
+                rx.box(
+                    rx.cond(
+                        BankClearState.show_range_inputs,
+                        rx.box(
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.hstack(
+                                rx.input(value=BankClearState.filter_modal_range_from, on_change=BankClearState.set_filter_modal_range_from, placeholder="From", size="2", flex="1"),
+                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.input(value=BankClearState.filter_modal_range_to, on_change=BankClearState.set_filter_modal_range_to, placeholder="To", size="2", flex="1"),
+                                spacing="2",
+                            ),
+                            margin_bottom="12px",
+                        ),
+                        rx.fragment(),
+                    ),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.input(value=BankClearState.filter_modal_search, on_change=BankClearState.set_filter_modal_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
+                    rx.hstack(
+                        rx.button("All", on_click=BankClearState.select_all_filter_items, variant="ghost", size="1"),
+                        rx.button("Clear", on_click=BankClearState.clear_all_filter_items, variant="ghost", size="1"),
+                        rx.spacer(),
+                        rx.text(BankClearState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        spacing="2", margin_bottom="4px",
+                    ),
+                    rx.box(
+                        rx.foreach(BankClearState.filter_modal_items, _filter_item_row_clear),
+                        max_height="260px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                    ),
+                ),
+            ),
+            rx.hstack(
+                rx.button("Clear Filter", on_click=BankClearState.clear_column_filter, variant="ghost", color_scheme="red", size="2"),
+                rx.spacer(),
+                rx.button("Cancel", on_click=BankClearState.close_filter_modal, variant="outline", size="2"),
+                rx.button("Apply", on_click=BankClearState.apply_filter, color_scheme="blue", size="2"),
+                spacing="3", margin_top="16px", width="100%",
+            ),
+            on_escape_key_down=BankClearState.close_filter_modal,
+        ),
+        open=BankClearState.filter_modal_open,
+        on_open_change=lambda v: BankClearState.close_filter_modal(),
+    )
+
+
 def _clear_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(rx.checkbox(checked=item["selected"] == "yes", on_change=lambda v: BankClearState.toggle_select(item["id"])), text_align="center", width="35px"),
@@ -288,8 +574,8 @@ def _clear_row(item: dict, index: int) -> rx.Component:
         rx.table.cell(rx.select(BankClearState.periods, value=item["sw_period"], placeholder="Period...", on_change=lambda v: BankClearState.update_sw(item["id"], "sw_period", v), size="1"), min_width="85px"),
         rx.table.cell(rx.button(item["sw_cc_summary"], on_click=BankClearState.open_cc(item["id"]), variant="outline", size="1"), min_width="70px"),
         rx.table.cell(rx.input(value=item["sw_doc_link"], placeholder="URL...", on_change=lambda v: BankClearState.update_sw(item["id"], "sw_doc_link", v), size="1"), min_width="75px"),
-        rx.table.cell(rx.input(value=item["sw_narration"], placeholder="Narration...", on_change=lambda v: BankClearState.update_sw(item["id"], "sw_narration", v), size="1"), min_width="95px"),
-        rx.table.cell(rx.hstack(rx.button("Clear", on_click=BankClearState.send_to_approve(item["id"]), size="1", color_scheme="green"), rx.button("Excl", on_click=BankClearState.exclude_item(item["id"]), size="1", variant="outline", color_scheme="red"), spacing="1"), min_width="100px"),
+        rx.table.cell(rx.input(value=item["sw_narration"], placeholder="Clearing narration...", on_change=lambda v: BankClearState.update_sw(item["id"], "sw_narration", v), size="1"), min_width="120px"),
+        rx.table.cell(rx.hstack(rx.button("Clear", on_click=BankClearState.send_to_approve(item["id"]), size="1", color_scheme="green", disabled=item["sw_cc_summary"] == "Set CC..."), rx.button("Excl", on_click=BankClearState.exclude_item(item["id"]), size="1", variant="outline", color_scheme="red"), spacing="1"), min_width="100px"),
     )
 
 
@@ -302,21 +588,21 @@ def bank_clear_page() -> rx.Component:
         ),
         rx.box(
             rx.box(rx.table.root(rx.table.header(rx.table.row(
-                rx.table.column_header_cell("", width="35px"),
-                rx.table.column_header_cell(rx.text("Txn Ref", color="#4F6EF7", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Date", color="#4F6EF7", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Entity", color="#4F6EF7", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Bank", color="#4F6EF7", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Narration", color="#4F6EF7", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Amount", color="#4F6EF7", font_size="9px", font_weight="700"), text_align="right"),
+                rx.table.column_header_cell(rx.checkbox(checked=BankClearState.all_selected, on_change=BankClearState.select_all), width="35px"),
+                _col_header_clear("Txn Ref", 0, "txn_ref"),
+                _col_header_clear("Date", 1, "date"),
+                _col_header_clear("Entity", 2, "entity_name"),
+                _col_header_clear("Bank", 3, "bank_name"),
+                _col_header_clear("Bank Narration", 4, "narration"),
+                _col_header_clear("Amount", 5, "amount", text_align="right"),
                 rx.table.column_header_cell(rx.text("Txn Date *", color="#30A46C", font_size="9px", font_weight="700")),
                 rx.table.column_header_cell(rx.text("GL *", color="#30A46C", font_size="9px", font_weight="700")),
                 rx.table.column_header_cell(rx.text("Period *", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("CC", color="#30A46C", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("CC *", color="#30A46C", font_size="9px", font_weight="700")),
                 rx.table.column_header_cell(rx.text("Doc Link", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Narration", color="#30A46C", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("Clearing Narration", color="#30A46C", font_size="9px", font_weight="700")),
                 rx.table.column_header_cell(rx.text("Action", font_size="9px", font_weight="700")),
-            )), rx.table.body(rx.foreach(BankClearState.items, lambda item, idx: _clear_row(item, idx))), width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto"),
+            )), rx.table.body(rx.foreach(BankClearState.filtered_sorted_items, lambda item, idx: _clear_row(item, idx))), width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto"),
             padding="24px 28px 60px",
         ),
         # GL Split Modal
@@ -339,5 +625,7 @@ def bank_clear_page() -> rx.Component:
         ), open=BankClearState.show_gl_modal, on_open_change=lambda v: BankClearState.close_gl_modal()),
         # CC Modal
         rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Cost Center Allocation"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankClearState.cc_allocs, lambda a, i: _cc_row(a, i))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=BankClearState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", BankClearState.cc_total, "%", font_weight="700", font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=BankClearState.close_cc, variant="outline", size="2"), rx.button("Save", on_click=BankClearState.save_cc, size="2", color_scheme="green"), spacing="3", justify="end", margin_top="16px")), open=BankClearState.show_cc_modal, on_open_change=lambda v: BankClearState.close_cc()),
+        # Filter Modal
+        _filter_modal_clear(),
         min_height="100vh", bg="#F7F8FA", on_mount=BankClearState.load_data,
     ))

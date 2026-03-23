@@ -181,6 +181,9 @@ class ICJEEditState(rx.State):
     @rx.var
     def is_balanced(self) -> bool: return abs(self.total_debit - self.total_credit) < 0.01 and self.total_debit > 0
     @rx.var
+    def unique_entity_count(self) -> int:
+        return len({l.get("subsidiary_name", "") for l in self.lines if l.get("subsidiary_name", "")})
+    @rx.var
     def balance_diff(self) -> str:
         d = self.total_debit - self.total_credit
         return "Balanced" if abs(d) < 0.01 else f"Difference: ₹ {fmt_inr(abs(d))}"
@@ -201,7 +204,7 @@ class ICJEEditState(rx.State):
     def cc_summary(self) -> str:
         return f"{len(self.cc_allocs)} center(s) · 100%" if self.cc_is_valid else "Set allocation..."
     @rx.var
-    def can_save(self) -> bool: return bool(self.je_date and self.entity_name and self.period and self.is_balanced and self.cc_is_valid)
+    def can_save(self) -> bool: return bool(self.je_date and self.entity_name and self.period and self.is_balanced and self.cc_is_valid and self.unique_entity_count >= 2)
     @rx.var
     def line_count(self) -> int: return len(self.lines)
     @rx.var
@@ -281,15 +284,14 @@ class ICJEEditState(rx.State):
             return
         try:
             client.table("transactions_data").insert(rows).execute()
-            draft = " (Draft)" if as_draft else ""
-            void = " [VOID]" if self.is_void == "Yes" else ""
-            self.save_message = f"Updated {self.sr_number}{draft}{void} — {len(rows)} lines"
+            self.is_saving = False
+            return rx.redirect(f"/icje/list?saved={self.sr_number}")
         except Exception as e:
             self.save_message = f"Error: {str(e)[:100]}"
         self.is_saving = False
 
-    def save_final(self): self.save_icje(False)
-    def save_draft(self): self.save_icje(True)
+    def save_final(self): return self.save_icje(False)
+    def save_draft(self): return self.save_icje(True)
 
 
 # Render
@@ -384,7 +386,7 @@ def icje_edit_page() -> rx.Component:
                     overflow_x="auto", padding="0 24px 16px",
                 ),
                 rx.hstack(rx.text("Total:", font_weight="700"), rx.spacer(), rx.box(rx.text("Debit: ₹ ", ICJEEditState.total_debit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(rx.text("Credit: ₹ ", ICJEEditState.total_credit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(width="40px"), padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA"),
-                rx.hstack(rx.cond(ICJEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(ICJEEditState.balance_diff, color_scheme="red", size="2")), rx.spacer(), rx.text(ICJEEditState.amount_words, font_size="12px", color="#6B7280", font_style="italic"), padding="8px 24px", border_top="1px solid #E2E5EB"),
+                rx.hstack(rx.cond(ICJEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(ICJEEditState.balance_diff, color_scheme="red", size="2")), rx.cond(ICJEEditState.unique_entity_count < 2, rx.badge(rx.icon("triangle-alert", size=12), " Min. 2 entities required", color_scheme="orange", size="2"), rx.fragment()), rx.spacer(), rx.text(ICJEEditState.amount_words, font_size="12px", color="#6B7280", font_style="italic"), padding="8px 24px", border_top="1px solid #E2E5EB"),
                 bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
             ),
 
