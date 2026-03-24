@@ -702,11 +702,11 @@ class ExpAddState(rx.State):
 # ── Render ──
 def _line_row(item: dict, calc: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center", width="36px"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center", width="36px"),
         rx.table.cell(rx.select(ExpAddState.gl_name_list, value=item["gl_name"], placeholder="Select GL...", on_change=lambda v: ExpAddState.update_line_gl(item["id"], v), size="2", width="100%"), min_width="160px"),
         rx.table.cell(rx.input(value=item["base_amt"], placeholder="0.00", on_change=lambda v: ExpAddState.update_line_base(item["id"], v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), min_width="100px"),
-        rx.table.cell(rx.text(calc["basic_inr_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#6B7280"), text_align="right", min_width="100px"),
-        rx.table.cell(rx.text(calc["gst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#6B7280"), text_align="right", min_width="90px"),
+        rx.table.cell(rx.text(calc["basic_inr_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#5C6475"), text_align="right", min_width="100px"),
+        rx.table.cell(rx.text(calc["gst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#5C6475"), text_align="right", min_width="90px"),
         rx.table.cell(rx.text(calc["gross_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right", min_width="100px"),
         rx.table.cell(rx.cond(ExpAddState.line_count > 1, rx.icon_button(rx.icon("x", size=14), on_click=ExpAddState.remove_line(item["id"]), variant="ghost", color_scheme="red", size="1"), rx.fragment()), width="36px", text_align="center"),
     )
@@ -722,8 +722,8 @@ def _ded_row(d: dict, index: int) -> rx.Component:
 def _gl_entry_row(entry: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(rx.text(entry["gl"], font_size="12px", font_weight="500")),
-        rx.table.cell(rx.cond(entry["is_dr"] == "yes", rx.text("\u20b9 ", entry["dr"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("\u2014", color="#D1D5DB")), text_align="right"),
-        rx.table.cell(rx.cond(entry["is_dr"] == "no", rx.text("\u20b9 ", entry["cr"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("\u2014", color="#D1D5DB")), text_align="right"),
+        rx.table.cell(rx.cond(entry["is_dr"] == "yes", rx.text("\u20b9 ", entry["dr"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("\u2014", color="#CBD5E1")), text_align="right"),
+        rx.table.cell(rx.cond(entry["is_dr"] == "no", rx.text("\u20b9 ", entry["cr"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("\u2014", color="#CBD5E1")), text_align="right"),
     )
 
 def _cc_row(alloc: dict, index: int) -> rx.Component:
@@ -738,7 +738,7 @@ def _linked_txn_row(t: dict) -> rx.Component:
     return rx.table.row(
         rx.table.cell(
             rx.hstack(
-                rx.cond(is_sel, rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+                rx.cond(is_sel, rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
                 spacing="0",
             ),
             width="30px", text_align="center",
@@ -747,16 +747,16 @@ def _linked_txn_row(t: dict) -> rx.Component:
         rx.table.cell(rx.badge(t["txn_type"], color_scheme="blue", size="1", variant="soft")),
         rx.table.cell(rx.text(t["date"], font_size="11px")),
         rx.table.cell(rx.text("\u20b9 ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right"),
-        rx.table.cell(rx.text(t["name"], font_size="11px", color="#6B7280", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(t["name"], font_size="11px", color="#5C6475", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         on_click=ExpAddState.toggle_linked_txn(t["sr_number"]),
         cursor="pointer",
-        bg=rx.cond(is_sel, "#EEF1FE", "white"),
-        _hover={"bg": rx.cond(is_sel, "#EEF1FE", "#F7F8FA")},
+        bg=rx.cond(is_sel, "#EEF2FF", "white"),
+        _hover={"bg": rx.cond(is_sel, "#EEF2FF", "#F8FAFC")},
     )
 
 def _linked_filter_item_row(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=ExpAddState.toggle_linked_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px",
@@ -770,25 +770,25 @@ def _col_header_linked(label: str, col_index: int, col_key: str, **kwargs) -> rx
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
-                rx.text(ExpAddState.linked_sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4361EE", "inherit")),
+                rx.text(ExpAddState.linked_sort_indicators[col_index], font_size="10px", color="#4361EE", font_weight="700"),
                 spacing="1",
                 on_click=ExpAddState.toggle_linked_sort(col_key),
-                cursor="pointer", _hover={"color": "#4F6EF7"},
+                cursor="pointer", _hover={"color": "#4361EE"},
             ),
             rx.icon_button(
                 rx.icon("list-filter", size=10),
                 on_click=ExpAddState.open_linked_filter_modal(col_key),
                 variant="ghost", size="1",
                 color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                 border_radius="4px", padding="0", min_width="20px", height="20px",
-                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -797,18 +797,18 @@ def _linked_filter_modal() -> rx.Component:
         rx.alert_dialog.content(
             rx.alert_dialog.title(ExpAddState.linked_lm_title),
             rx.alert_dialog.description(rx.box(
-                rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                 rx.input(value=ExpAddState.linked_lm_search, on_change=ExpAddState.set_linked_lm_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                 rx.hstack(
                     rx.button("Select All", on_click=ExpAddState.select_all_linked_filter, variant="ghost", size="1", color_scheme="blue"),
                     rx.button("Clear", on_click=ExpAddState.clear_all_linked_filter, variant="ghost", size="1"),
                     rx.spacer(),
-                    rx.text(ExpAddState.linked_lm_count, " selected", font_size="11px", color="#9CA3AF"),
+                    rx.text(ExpAddState.linked_lm_count, " selected", font_size="11px", color="#94A3B8"),
                     spacing="2", margin_bottom="4px",
                 ),
                 rx.box(
                     rx.foreach(ExpAddState.linked_filter_modal_items, _linked_filter_item_row),
-                    max_height="240px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                    max_height="240px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px",
                 ),
             )),
             rx.hstack(
@@ -828,41 +828,41 @@ def _linked_filter_modal() -> rx.Component:
 
 def exp_add_page() -> rx.Component:
     return layout(rx.box(
-        rx.hstack(rx.hstack(rx.box(rx.text("EB", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #E5484D, #F76B15)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("New Expense Bill", size="4"), rx.text("transaction_type: Expense Bill", font_size="11px", color="#9CA3AF")), spacing="3"), rx.cond(ExpAddState.save_message != "", rx.badge(ExpAddState.save_message, color_scheme=rx.cond(ExpAddState.save_message.contains("Error"), "red", "green"), size="2"), rx.fragment()), justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100"),
+        rx.hstack(rx.hstack(rx.box(rx.text("EB", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #DC2626, #F76B15)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("New Expense Bill", size="4"), rx.text("transaction_type: Expense Bill", font_size="11px", color="#94A3B8")), spacing="3"), rx.cond(ExpAddState.save_message != "", rx.badge(ExpAddState.save_message, color_scheme=rx.cond(ExpAddState.save_message.contains("Error"), "red", "green"), size="2"), rx.fragment()), justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100"),
         rx.box(
             # Header
-            rx.box(rx.text("EXPENSE BILL HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
-                rx.hstack(rx.box(rx.hstack(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.input(value=ExpAddState.exp_date, on_change=ExpAddState.set_exp_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"), rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(ExpAddState.entity_name_list, value=ExpAddState.entity_name, placeholder="Select entity...", on_change=ExpAddState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Vendor", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(ExpAddState.vendor_name_list, value=ExpAddState.vendor_name, placeholder="Select vendor...", on_change=ExpAddState.set_vendor_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(ExpAddState.periods, value=ExpAddState.period, placeholder="Select period...", on_change=ExpAddState.set_period, size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%"),
-                rx.hstack(rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.narration, on_change=ExpAddState.set_narration, size="2", margin_top="4px"), flex="1.5"), rx.box(rx.text("Doc Number", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.document_number, on_change=ExpAddState.set_document_number, placeholder="e.g. BILL-2025-001", size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Doc Link", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.document_link, on_change=ExpAddState.set_document_link, size="2", margin_top="4px"), flex="1"), rx.box(rx.text("Terms", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.vendor_terms, size="2", margin_top="4px", disabled=True), flex="0.7"), spacing="4", width="100%", margin_top="12px"),
-                rx.hstack(rx.box(rx.text("GST No", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.vendor_gst, size="2", margin_top="4px", disabled=True), flex="1"), rx.box(rx.text("Currency", font_size="11px", font_weight="600", color="#6B7280"), rx.select(["INR", "AUD", "AED", "USD"], value=ExpAddState.currency, on_change=ExpAddState.set_currency, size="2", margin_top="4px", width="100%"), flex="0.7"), rx.box(rx.text("Ex Rate", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.exchange_rate, on_change=ExpAddState.set_exchange_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("CGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.cgst_rate, on_change=ExpAddState.set_cgst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("SGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.sgst_rate, on_change=ExpAddState.set_sgst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), rx.box(rx.text("IGST %", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=ExpAddState.igst_rate, on_change=ExpAddState.set_igst_rate, type="number", size="2", margin_top="4px"), flex="0.7"), spacing="4", width="100%", margin_top="12px"),
-                rx.hstack(rx.box(rx.text("TDS Section", font_size="11px", font_weight="600", color="#6B7280"), rx.select(ExpAddState.tds_section_list, value=ExpAddState.tds_section, placeholder="Select...", on_change=ExpAddState.set_tds_section, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Linked Transactions", font_size="11px", font_weight="600", color="#6B7280"), rx.button(ExpAddState.linked_summary, on_click=ExpAddState.open_linked_modal, variant=rx.cond(ExpAddState.has_linked, "solid", "outline"), color_scheme=rx.cond(ExpAddState.has_linked, "blue", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%", margin_top="12px"),
-                rx.hstack(rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(ExpAddState.cc_summary, on_click=ExpAddState.open_cc_modal, variant=rx.cond(ExpAddState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(ExpAddState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), rx.box(flex="3"), spacing="4", width="100%", margin_top="12px"),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+            rx.box(rx.text("EXPENSE BILL HEADER", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.hstack(rx.box(rx.hstack(rx.text("Date", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.input(value=ExpAddState.exp_date, on_change=ExpAddState.set_exp_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(ExpAddState.entity_name_list, value=ExpAddState.entity_name, placeholder="Select entity...", on_change=ExpAddState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Vendor", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(ExpAddState.vendor_name_list, value=ExpAddState.vendor_name, placeholder="Select vendor...", on_change=ExpAddState.set_vendor_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(ExpAddState.periods, value=ExpAddState.period, placeholder="Select period...", on_change=ExpAddState.set_period, size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%"),
+                rx.hstack(rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.narration, on_change=ExpAddState.set_narration, size="2", margin_top="4px", width="100%"), flex="2"), rx.box(rx.text("Doc Number", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.document_number, on_change=ExpAddState.set_document_number, placeholder="e.g. BILL-2025-001", size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Doc Link", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.document_link, on_change=ExpAddState.set_document_link, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Terms", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.vendor_terms, size="2", margin_top="4px", width="100%", disabled=True), flex="1"), spacing="4", width="100%", margin_top="16px"),
+                rx.hstack(rx.box(rx.text("GST No", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.vendor_gst, size="2", margin_top="4px", width="100%", disabled=True), flex="1"), rx.box(rx.text("Currency", font_size="11px", font_weight="600", color="#5C6475"), rx.select(["INR", "AUD", "AED", "USD"], value=ExpAddState.currency, on_change=ExpAddState.set_currency, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Ex Rate", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.exchange_rate, on_change=ExpAddState.set_exchange_rate, type="number", size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("CGST %", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.cgst_rate, on_change=ExpAddState.set_cgst_rate, type="number", size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("SGST %", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.sgst_rate, on_change=ExpAddState.set_sgst_rate, type="number", size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("IGST %", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=ExpAddState.igst_rate, on_change=ExpAddState.set_igst_rate, type="number", size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%", margin_top="16px"),
+                rx.hstack(rx.box(rx.text("TDS Section", font_size="11px", font_weight="600", color="#5C6475"), rx.select(ExpAddState.tds_section_list, value=ExpAddState.tds_section, placeholder="Select...", on_change=ExpAddState.set_tds_section, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Linked Transactions", font_size="11px", font_weight="600", color="#5C6475"), rx.button(ExpAddState.linked_summary, on_click=ExpAddState.open_linked_modal, variant=rx.cond(ExpAddState.has_linked, "solid", "outline"), color_scheme=rx.cond(ExpAddState.has_linked, "blue", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), spacing="4", width="100%", margin_top="16px"),
+                rx.hstack(rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.button(ExpAddState.cc_summary, on_click=ExpAddState.open_cc_modal, variant=rx.cond(ExpAddState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(ExpAddState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"), rx.box(flex="3"), spacing="4", width="100%", margin_top="16px"),
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
             # Lines
-            rx.box(rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=ExpAddState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E2E5EB"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("#", width="36px", text_align="center"), rx.table.column_header_cell("GL Account", min_width="160px"), rx.table.column_header_cell("Amt (Base)", min_width="100px", text_align="right"), rx.table.column_header_cell("Basic INR", min_width="100px", text_align="right"), rx.table.column_header_cell("GST Amt", min_width="90px", text_align="right"), rx.table.column_header_cell("Gross", min_width="100px", text_align="right"), rx.table.column_header_cell("", width="36px"))), rx.table.body(rx.foreach(ExpAddState.lines, lambda item, idx: _line_row(item, ExpAddState.line_calcs[idx], idx))), width="100%"), overflow_x="auto", padding="0 24px 16px"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden"),
+            rx.box(rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=ExpAddState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E1E5EE"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("#", width="36px", text_align="center"), rx.table.column_header_cell("GL Account", min_width="160px"), rx.table.column_header_cell("Amt (Base)", min_width="100px", text_align="right"), rx.table.column_header_cell("Basic INR", min_width="100px", text_align="right"), rx.table.column_header_cell("GST Amt", min_width="90px", text_align="right"), rx.table.column_header_cell("Gross", min_width="100px", text_align="right"), rx.table.column_header_cell("", width="36px"))), rx.table.body(rx.foreach(ExpAddState.lines, lambda item, idx: _line_row(item, ExpAddState.line_calcs[idx], idx))), width="100%"), overflow_x="auto", padding="0 24px 16px"), bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden"),
             # Summary & Adjustments
             rx.box(
-                rx.text("SUMMARY & ADJUSTMENTS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("SUMMARY & ADJUSTMENTS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("GST Breakdown", font_size="10px", font_weight="600", color="#6B7280", margin_bottom="8px"), rx.hstack(rx.box(rx.text("CGST", font_size="10px", color="#6B7280"), rx.text("\u20b9 ", ExpAddState.cgst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E2E5EB", flex="1"), rx.box(rx.text("SGST", font_size="10px", color="#6B7280"), rx.text("\u20b9 ", ExpAddState.sgst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E2E5EB", flex="1"), rx.box(rx.text("IGST", font_size="10px", color="#6B7280"), rx.text("\u20b9 ", ExpAddState.igst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E2E5EB", flex="1"), spacing="3"), bg="#F7F8FA", border_radius="8px", padding="14px", border="1px solid #E2E5EB", flex="1"),
+                    rx.box(rx.text("GST Breakdown", font_size="10px", font_weight="600", color="#5C6475", margin_bottom="8px"), rx.hstack(rx.box(rx.text("CGST", font_size="10px", color="#5C6475"), rx.text("\u20b9 ", ExpAddState.cgst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E1E5EE", flex="1"), rx.box(rx.text("SGST", font_size="10px", color="#5C6475"), rx.text("\u20b9 ", ExpAddState.sgst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E1E5EE", flex="1"), rx.box(rx.text("IGST", font_size="10px", color="#5C6475"), rx.text("\u20b9 ", ExpAddState.igst_total, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace"), text_align="center", padding="10px", bg="white", border_radius="6px", border="1px solid #E1E5EE", flex="1"), spacing="3"), bg="#F8FAFC", border_radius="8px", padding="14px", border="1px solid #E1E5EE", flex="1"),
                     rx.box(
-                        rx.text("Amount Summary", font_size="10px", font_weight="600", color="#6B7280", margin_bottom="8px"),
+                        rx.text("Amount Summary", font_size="10px", font_weight="600", color="#5C6475", margin_bottom="8px"),
                         rx.vstack(
-                            rx.hstack(rx.text("Basic Amount", font_size="12px", color="#6B7280"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.totals["basic"], font_size="12px", font_family="'JetBrains Mono', monospace")),
-                            rx.hstack(rx.text("GST", font_size="12px", color="#6B7280"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.totals["gst"], font_size="12px", font_family="'JetBrains Mono', monospace")),
+                            rx.hstack(rx.text("Basic Amount", font_size="12px", color="#5C6475"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.totals["basic"], font_size="12px", font_family="'JetBrains Mono', monospace")),
+                            rx.hstack(rx.text("GST", font_size="12px", color="#5C6475"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.totals["gst"], font_size="12px", font_family="'JetBrains Mono', monospace")),
                             rx.hstack(rx.text("Gross Amount", font_size="12px", font_weight="600"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.totals["gross"], font_size="12px", font_weight="600", font_family="'JetBrains Mono', monospace")),
                             rx.divider(),
                             rx.hstack(
-                                rx.text("TDS Amount", font_size="12px", color="#6B7280"),
+                                rx.text("TDS Amount", font_size="12px", color="#5C6475"),
                                 rx.spacer(),
                                 rx.input(value=ExpAddState.tds_amount, on_change=ExpAddState.set_tds_amount, placeholder="0.00", type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace", "max_width": "120px"}),
                             ),
                             rx.hstack(
-                                rx.text("Other Deductions", font_size="12px", color="#6B7280"),
+                                rx.text("Other Deductions", font_size="12px", color="#5C6475"),
                                 rx.spacer(),
                                 rx.button(
-                                    rx.cond(ExpAddState.has_ded, rx.text("\u20b9 ", ExpAddState.total_ded_fmt, font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Set...", font_size="12px", color="#9CA3AF")),
+                                    rx.cond(ExpAddState.has_ded, rx.text("\u20b9 ", ExpAddState.total_ded_fmt, font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Set...", font_size="12px", color="#94A3B8")),
                                     on_click=ExpAddState.open_ded_modal,
                                     variant=rx.cond(ExpAddState.has_ded, "soft", "outline"),
                                     color_scheme=rx.cond(ExpAddState.has_ded, "blue", "gray"),
@@ -870,32 +870,32 @@ def exp_add_page() -> rx.Component:
                                 ),
                             ),
                             rx.divider(),
-                            rx.hstack(rx.text("Net Amount", font_size="14px", font_weight="700"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.net_amount_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#E5484D")),
+                            rx.hstack(rx.text("Net Amount", font_size="14px", font_weight="700"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.net_amount_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#DC2626")),
                             spacing="2",
                         ),
-                        bg="#F7F8FA", border_radius="8px", padding="14px", border="1px solid #E2E5EB", flex="1",
+                        bg="#F8FAFC", border_radius="8px", padding="14px", border="1px solid #E1E5EE", flex="1",
                     ),
                     spacing="4",
                 ),
-                rx.box(rx.text("Net in words: ", ExpAddState.net_words, font_size="12px", color="#6B7280", font_style="italic"), padding="10px 14px", bg="#FFF1F1", border_radius="6px", border="1px solid #FECDD3", margin_top="12px"),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                rx.box(rx.text("Net in words: ", ExpAddState.net_words, font_size="12px", color="#5C6475", font_style="italic"), padding="10px 14px", bg="#FFF1F1", border_radius="6px", border="1px solid #FECDD3", margin_top="12px"),
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
             # Actions
             rx.hstack(rx.button(rx.icon("eye", size=14), " GL Impact", on_click=ExpAddState.open_gl_impact, variant="outline", size="2"), rx.spacer(), rx.button("Save as Draft", on_click=ExpAddState.save_draft, variant="outline", size="2", disabled=rx.cond(ExpAddState.can_save, False, True)), rx.button("Save", on_click=ExpAddState.save_final, size="2", color_scheme="red", disabled=rx.cond(ExpAddState.can_save, False, True)), spacing="3"),
             max_width="1400px", margin="0 auto", padding="24px 28px 60px",
         ),
         # Deduction Modal
-        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Other Deductions"), rx.alert_dialog.description(rx.box(rx.text("Positive = deducted from gross. Negative = added to gross.", font_size="11px", color="#9CA3AF", margin_bottom="12px"), rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Description"), rx.table.column_header_cell("Amount (\u20b9)", width="120px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(ExpAddState.ded_items, lambda d, idx: _ded_row(d, idx))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=ExpAddState.add_ded_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: \u20b9 ", ExpAddState.ded_modal_total_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=ExpAddState.close_ded_modal, variant="outline", size="2"), rx.button("Save", on_click=ExpAddState.save_ded_modal, size="2", color_scheme="blue"), spacing="3", justify="end", margin_top="16px"), max_width="600px"), open=ExpAddState.show_ded_modal, on_open_change=lambda v: ExpAddState.close_ded_modal()),
+        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Other Deductions"), rx.alert_dialog.description(rx.box(rx.text("Positive = deducted from gross. Negative = added to gross.", font_size="11px", color="#94A3B8", margin_bottom="12px"), rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Description"), rx.table.column_header_cell("Amount (\u20b9)", width="120px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(ExpAddState.ded_items, lambda d, idx: _ded_row(d, idx))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=ExpAddState.add_ded_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: \u20b9 ", ExpAddState.ded_modal_total_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=ExpAddState.close_ded_modal, variant="outline", size="2"), rx.button("Save", on_click=ExpAddState.save_ded_modal, size="2", color_scheme="blue"), spacing="3", justify="end", margin_top="16px"), max_width="600px"), open=ExpAddState.show_ded_modal, on_open_change=lambda v: ExpAddState.close_ded_modal()),
         # GL Impact Modal
-        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("GL Impact Preview"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Debit (\u20b9)", text_align="right", width="140px"), rx.table.column_header_cell("Credit (\u20b9)", text_align="right", width="140px"))), rx.table.body(rx.foreach(ExpAddState.gl_impact_entries, lambda e, idx: _gl_entry_row(e, idx))), width="100%"), rx.hstack(rx.text("Total", font_weight="700"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.gl_impact_total_dr, font_weight="700", font_family="'JetBrains Mono', monospace"), rx.text("\u20b9 ", ExpAddState.gl_impact_total_cr, font_weight="700", font_family="'JetBrains Mono', monospace"), spacing="4", padding="10px 0", border_top="2px solid #E2E5EB", margin_top="8px"))), rx.hstack(rx.button("Close", on_click=ExpAddState.close_gl_impact, variant="outline", size="2"), justify="end", margin_top="16px"), max_width="620px"), open=ExpAddState.show_gl_impact, on_open_change=lambda v: ExpAddState.close_gl_impact()),
+        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("GL Impact Preview"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Debit (\u20b9)", text_align="right", width="140px"), rx.table.column_header_cell("Credit (\u20b9)", text_align="right", width="140px"))), rx.table.body(rx.foreach(ExpAddState.gl_impact_entries, lambda e, idx: _gl_entry_row(e, idx))), width="100%"), rx.hstack(rx.text("Total", font_weight="700"), rx.spacer(), rx.text("\u20b9 ", ExpAddState.gl_impact_total_dr, font_weight="700", font_family="'JetBrains Mono', monospace"), rx.text("\u20b9 ", ExpAddState.gl_impact_total_cr, font_weight="700", font_family="'JetBrains Mono', monospace"), spacing="4", padding="10px 0", border_top="2px solid #E1E5EE", margin_top="8px"))), rx.hstack(rx.button("Close", on_click=ExpAddState.close_gl_impact, variant="outline", size="2"), justify="end", margin_top="16px"), max_width="620px"), open=ExpAddState.show_gl_impact, on_open_change=lambda v: ExpAddState.close_gl_impact()),
         # CC Modal
-        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Cost Center Allocation"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(ExpAddState.cc_allocs, lambda a, i: _cc_row(a, i))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=ExpAddState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", ExpAddState.cc_total_pct, "%", font_weight="700", color=rx.cond(ExpAddState.cc_is_valid, "#30A46C", "#E5484D"), font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=ExpAddState.close_cc_modal, variant="outline", size="2"), rx.button("Save", on_click=ExpAddState.close_cc_modal, size="2", color_scheme="green", disabled=rx.cond(ExpAddState.cc_is_valid, False, True)), spacing="3", justify="end", margin_top="16px")), open=ExpAddState.show_cc_modal, on_open_change=lambda v: ExpAddState.close_cc_modal()),
+        rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Cost Center Allocation"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(ExpAddState.cc_allocs, lambda a, i: _cc_row(a, i))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=ExpAddState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", ExpAddState.cc_total_pct, "%", font_weight="700", color=rx.cond(ExpAddState.cc_is_valid, "#059669", "#DC2626"), font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=ExpAddState.close_cc_modal, variant="outline", size="2"), rx.button("Save", on_click=ExpAddState.close_cc_modal, size="2", color_scheme="green", disabled=rx.cond(ExpAddState.cc_is_valid, False, True)), spacing="3", justify="end", margin_top="16px")), open=ExpAddState.show_cc_modal, on_open_change=lambda v: ExpAddState.close_cc_modal()),
         # Linked Transaction Modal
         rx.alert_dialog.root(
             rx.alert_dialog.content(
                 rx.alert_dialog.title("Linked Transactions"),
                 rx.alert_dialog.description(rx.box(
-                    rx.text(ExpAddState.linked_count, " transaction(s) selected", font_size="11px", color="#9CA3AF", margin_bottom="4px"),
+                    rx.text(ExpAddState.linked_count, " transaction(s) selected", font_size="11px", color="#94A3B8", margin_bottom="4px"),
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
@@ -910,7 +910,7 @@ def exp_add_page() -> rx.Component:
                             width="100%",
                         ),
                         max_height="300px", overflow_y="auto",
-                        border="1px solid #E5E7EB", border_radius="6px",
+                        border="1px solid #E9ECF2", border_radius="6px",
                     ),
                 )),
                 rx.hstack(
@@ -924,5 +924,5 @@ def exp_add_page() -> rx.Component:
             on_open_change=lambda v: ExpAddState.close_linked_modal(),
         ),
         _linked_filter_modal(),
-        min_height="100vh", bg="#F7F8FA", on_mount=ExpAddState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=ExpAddState.load_data,
     ))

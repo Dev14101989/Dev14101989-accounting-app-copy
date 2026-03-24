@@ -203,8 +203,8 @@ def _entity_check(name: str) -> rx.Component:
         rx.checkbox(checked=is_sel, on_change=lambda v: GLViewState.toggle_entity(name)),
         rx.text(name, font_size="12px"),
         spacing="2", padding="4px 12px", cursor="pointer",
-        bg=rx.cond(is_sel, "#EEF1FE", "white"),
-        _hover={"bg": rx.cond(is_sel, "#EEF1FE", "#F7F8FA")},
+        bg=rx.cond(is_sel, "#EEF2FF", "white"),
+        _hover={"bg": rx.cond(is_sel, "#EEF2FF", "#F8FAFC")},
     )
 
 def _t_row(row: dict, index: int) -> rx.Component:
@@ -214,14 +214,14 @@ def _t_row(row: dict, index: int) -> rx.Component:
         # Dr side
         rx.table.cell(rx.cond(dr_has, rx.text(row["dr_entity"], font_size="11px", font_weight="500"), rx.text("")), min_width="110px"),
         rx.table.cell(rx.cond(dr_has, rx.text(row["dr_date"], font_size="11px", font_family="'JetBrains Mono', monospace"), rx.text("")), min_width="75px"),
-        rx.table.cell(rx.cond(dr_has, rx.vstack(rx.link(row["dr_desc"], href=row["dr_route"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500", color="#4F6EF7", text_decoration="underline"), rx.text(row["dr_label"], font_size="8px", color="#9CA3AF"), spacing="0"), rx.text("")), min_width="120px"),
-        rx.table.cell(rx.cond(dr_has, rx.text(row["dr_name"], font_size="11px", color="#6B7280", max_width="110px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), rx.text("")), min_width="110px"),
-        rx.table.cell(rx.cond(dr_has, rx.text("₹ ", row["dr_amt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #1A1D23"),
+        rx.table.cell(rx.cond(dr_has, rx.vstack(rx.link(row["dr_desc"], href=row["dr_route"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500", color="#4361EE", text_decoration="underline"), rx.text(row["dr_label"], font_size="8px", color="#94A3B8"), spacing="0"), rx.text("")), min_width="120px"),
+        rx.table.cell(rx.cond(dr_has, rx.text(row["dr_name"], font_size="11px", color="#5C6475", max_width="110px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), rx.text("")), min_width="110px"),
+        rx.table.cell(rx.cond(dr_has, rx.text("₹ ", row["dr_amt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #0F1117"),
         # Cr side
         rx.table.cell(rx.cond(cr_has, rx.text(row["cr_entity"], font_size="11px", font_weight="500"), rx.text("")), min_width="110px"),
         rx.table.cell(rx.cond(cr_has, rx.text(row["cr_date"], font_size="11px", font_family="'JetBrains Mono', monospace"), rx.text("")), min_width="75px"),
-        rx.table.cell(rx.cond(cr_has, rx.vstack(rx.link(row["cr_desc"], href=row["cr_route"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500", color="#30A46C", text_decoration="underline"), rx.text(row["cr_label"], font_size="8px", color="#9CA3AF"), spacing="0"), rx.text("")), min_width="120px"),
-        rx.table.cell(rx.cond(cr_has, rx.text(row["cr_name"], font_size="11px", color="#6B7280", max_width="110px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), rx.text("")), min_width="110px"),
+        rx.table.cell(rx.cond(cr_has, rx.vstack(rx.link(row["cr_desc"], href=row["cr_route"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500", color="#059669", text_decoration="underline"), rx.text(row["cr_label"], font_size="8px", color="#94A3B8"), spacing="0"), rx.text("")), min_width="120px"),
+        rx.table.cell(rx.cond(cr_has, rx.text(row["cr_name"], font_size="11px", color="#5C6475", max_width="110px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), rx.text("")), min_width="110px"),
         rx.table.cell(rx.cond(cr_has, rx.text("₹ ", row["cr_amt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), rx.text("")), text_align="right", min_width="100px"),
     )
 
@@ -230,45 +230,46 @@ def gl_view_page() -> rx.Component:
     return layout(rx.box(
         # Top bar
         rx.hstack(
-            rx.hstack(rx.box(rx.text("GL", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #6E56CF)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("GL View", size="4"), rx.text("General Ledger — T-Account", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("GL", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #7C3AED)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("GL View", size="4"), rx.text("General Ledger — T-Account", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.cond(GLViewState.message != "", rx.badge(GLViewState.message, color_scheme="blue", size="2"), rx.fragment()),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             # Filters
             rx.box(
                 rx.hstack(
                     rx.box(
-                        rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"),
+                        rx.text("Entity *", font_size="11px", font_weight="600", color="#5C6475"),
                         rx.button(GLViewState.entity_display, on_click=GLViewState.toggle_entity_picker, variant="outline", size="2", margin_top="4px", width="100%"),
                         flex="1.5",
                     ),
-                    rx.box(rx.text("GL Account *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(GLViewState.gl_name_list, value=GLViewState.gl_name, placeholder="Select GL...", on_change=GLViewState.set_gl_name, size="2", margin_top="4px", width="100%"), flex="1.5"),
-                    rx.box(rx.text("Start Date *", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=GLViewState.start_date, on_change=GLViewState.set_start_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.text("End Date *", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=GLViewState.end_date, on_change=GLViewState.set_end_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
+                    rx.box(rx.text("GL Account *", font_size="11px", font_weight="600", color="#5C6475"), rx.select(GLViewState.gl_name_list, value=GLViewState.gl_name, placeholder="Select GL...", on_change=GLViewState.set_gl_name, size="2", margin_top="4px", width="100%"), flex="1.5"),
+                    rx.box(rx.text("Start Date *", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=GLViewState.start_date, on_change=GLViewState.set_start_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
+                    rx.box(rx.text("End Date *", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=GLViewState.end_date, on_change=GLViewState.set_end_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
                     rx.box(rx.text("", font_size="11px"), rx.button("View Ledger", on_click=GLViewState.load_ledger, size="2", color_scheme="blue", margin_top="18px", disabled=rx.cond(GLViewState.can_view, False, True)), flex="0.7"),
                     spacing="4", width="100%",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="16px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="16px",
             ),
 
             # Entity picker modal
             rx.alert_dialog.root(rx.alert_dialog.content(
                 rx.alert_dialog.title("Select Entities"),
                 rx.alert_dialog.description(rx.box(
-                    rx.hstack(rx.button(rx.cond(GLViewState.selected_entities.length() == GLViewState.entity_name_list.length(), "Deselect All", "Select All"), on_click=GLViewState.select_all_entities, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text(GLViewState.selected_entities.length(), " selected", font_size="11px", color="#6B7280"), spacing="2", padding="8px 0", border_bottom="1px solid #E2E5EB", margin_bottom="8px"),
+                    rx.hstack(rx.button(rx.cond(GLViewState.selected_entities.length() == GLViewState.entity_name_list.length(), "Deselect All", "Select All"), on_click=GLViewState.select_all_entities, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text(GLViewState.selected_entities.length(), " selected", font_size="11px", color="#5C6475"), spacing="2", padding="8px 0", border_bottom="1px solid #E1E5EE", margin_bottom="8px"),
                     rx.vstack(rx.foreach(GLViewState.entity_name_list, lambda name: _entity_check(name)), spacing="1", max_height="300px", overflow_y="auto"),
                 )),
                 rx.hstack(rx.button("Done", on_click=GLViewState.close_entity_picker, size="2", color_scheme="blue"), justify="end", margin_top="16px"),
+                max_width="480px",
             ), open=GLViewState.show_entity_picker, on_open_change=lambda v: GLViewState.close_entity_picker()),
 
             # Summary cards
             rx.cond(GLViewState.row_count > 0,
                 rx.hstack(
-                    rx.box(rx.text("Opening Balance", font_size="10px", color="#6B7280"), rx.text("₹ ", GLViewState.open_bal_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace"), rx.cond(GLViewState.ob_on_dr, rx.badge("Dr", color_scheme="blue", size="1"), rx.badge("Cr", color_scheme="green", size="1")), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E2E5EB", flex="1", text_align="center"),
-                    rx.box(rx.text("Total Debit", font_size="10px", color="#6B7280"), rx.text("₹ ", GLViewState.total_dr_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4F6EF7"), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E2E5EB", flex="1", text_align="center"),
-                    rx.box(rx.text("Total Credit", font_size="10px", color="#6B7280"), rx.text("₹ ", GLViewState.total_cr_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#30A46C"), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E2E5EB", flex="1", text_align="center"),
-                    rx.box(rx.text("Closing Balance", font_size="10px", color="#6B7280"), rx.text("₹ ", GLViewState.close_bal_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace"), rx.cond(GLViewState.cb_on_dr, rx.badge("Dr", color_scheme="blue", size="1"), rx.badge("Cr", color_scheme="green", size="1")), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E2E5EB", flex="1", text_align="center"),
+                    rx.box(rx.text("Opening Balance", font_size="10px", color="#5C6475"), rx.text("₹ ", GLViewState.open_bal_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace"), rx.cond(GLViewState.ob_on_dr, rx.badge("Dr", color_scheme="blue", size="1"), rx.badge("Cr", color_scheme="green", size="1")), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E1E5EE", flex="1", text_align="center"),
+                    rx.box(rx.text("Total Debit", font_size="10px", color="#5C6475"), rx.text("₹ ", GLViewState.total_dr_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4361EE"), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E1E5EE", flex="1", text_align="center"),
+                    rx.box(rx.text("Total Credit", font_size="10px", color="#5C6475"), rx.text("₹ ", GLViewState.total_cr_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#059669"), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E1E5EE", flex="1", text_align="center"),
+                    rx.box(rx.text("Closing Balance", font_size="10px", color="#5C6475"), rx.text("₹ ", GLViewState.close_bal_fmt, font_size="16px", font_weight="700", font_family="'JetBrains Mono', monospace"), rx.cond(GLViewState.cb_on_dr, rx.badge("Dr", color_scheme="blue", size="1"), rx.badge("Cr", color_scheme="green", size="1")), padding="12px 16px", bg="white", border_radius="8px", border="1px solid #E1E5EE", flex="1", text_align="center"),
                     spacing="3", margin_bottom="16px",
                 ),
                 rx.fragment(),
@@ -280,38 +281,38 @@ def gl_view_page() -> rx.Component:
                     rx.hstack(
                         rx.text(GLViewState.gl_name, font_size="14px", font_weight="700"),
                         rx.spacer(),
-                        rx.text(GLViewState.start_date, " — ", GLViewState.end_date, font_size="11px", color="#6B7280", font_family="'JetBrains Mono', monospace"),
-                        padding="12px 20px", border_bottom="1px solid #E2E5EB",
+                        rx.text(GLViewState.start_date, " — ", GLViewState.end_date, font_size="11px", color="#5C6475", font_family="'JetBrains Mono', monospace"),
+                        padding="12px 20px", border_bottom="1px solid #E1E5EE",
                     ),
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
                                 # Dr headers (blue)
-                                rx.table.column_header_cell(rx.text("Entity", color="#4F6EF7", font_size="9px", font_weight="700"), min_width="110px"),
-                                rx.table.column_header_cell(rx.text("Date", color="#4F6EF7", font_size="9px", font_weight="700"), min_width="75px"),
-                                rx.table.column_header_cell(rx.text("Description", color="#4F6EF7", font_size="9px", font_weight="700"), min_width="120px"),
-                                rx.table.column_header_cell(rx.text("Name", color="#4F6EF7", font_size="9px", font_weight="700"), min_width="110px"),
-                                rx.table.column_header_cell(rx.text("Amount", color="#4F6EF7", font_size="9px", font_weight="700"), min_width="100px", text_align="right"),
+                                rx.table.column_header_cell(rx.text("Entity", color="#4361EE", font_size="9px", font_weight="700"), min_width="110px"),
+                                rx.table.column_header_cell(rx.text("Date", color="#4361EE", font_size="9px", font_weight="700"), min_width="75px"),
+                                rx.table.column_header_cell(rx.text("Description", color="#4361EE", font_size="9px", font_weight="700"), min_width="120px"),
+                                rx.table.column_header_cell(rx.text("Name", color="#4361EE", font_size="9px", font_weight="700"), min_width="110px"),
+                                rx.table.column_header_cell(rx.text("Amount", color="#4361EE", font_size="9px", font_weight="700"), min_width="100px", text_align="right"),
                                 # Cr headers (green)
-                                rx.table.column_header_cell(rx.text("Entity", color="#30A46C", font_size="9px", font_weight="700"), min_width="110px"),
-                                rx.table.column_header_cell(rx.text("Date", color="#30A46C", font_size="9px", font_weight="700"), min_width="75px"),
-                                rx.table.column_header_cell(rx.text("Description", color="#30A46C", font_size="9px", font_weight="700"), min_width="120px"),
-                                rx.table.column_header_cell(rx.text("Name", color="#30A46C", font_size="9px", font_weight="700"), min_width="110px"),
-                                rx.table.column_header_cell(rx.text("Amount", color="#30A46C", font_size="9px", font_weight="700"), min_width="100px", text_align="right"),
+                                rx.table.column_header_cell(rx.text("Entity", color="#059669", font_size="9px", font_weight="700"), min_width="110px"),
+                                rx.table.column_header_cell(rx.text("Date", color="#059669", font_size="9px", font_weight="700"), min_width="75px"),
+                                rx.table.column_header_cell(rx.text("Description", color="#059669", font_size="9px", font_weight="700"), min_width="120px"),
+                                rx.table.column_header_cell(rx.text("Name", color="#059669", font_size="9px", font_weight="700"), min_width="110px"),
+                                rx.table.column_header_cell(rx.text("Amount", color="#059669", font_size="9px", font_weight="700"), min_width="100px", text_align="right"),
                             )),
                             rx.table.body(
                                 # Opening Balance row
                                 rx.table.row(
                                     rx.table.cell(rx.text(""), min_width="110px"),
                                     rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(GLViewState.start_date, font_size="11px", font_family="'JetBrains Mono', monospace"), rx.text("")), min_width="75px"),
-                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text("Opening Balance", font_size="11px", font_weight="700", font_style="italic", color="#4F6EF7"), rx.text("")), min_width="120px"),
+                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text("Opening Balance", font_size="11px", font_weight="700", font_style="italic", color="#4361EE"), rx.text("")), min_width="120px"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
-                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text("₹ ", GLViewState.open_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4F6EF7"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #1A1D23"),
+                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text("₹ ", GLViewState.open_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4361EE"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #0F1117"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
                                     rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(""), rx.text(GLViewState.start_date, font_size="11px", font_family="'JetBrains Mono', monospace")), min_width="75px"),
-                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(""), rx.text("Opening Balance", font_size="11px", font_weight="700", font_style="italic", color="#30A46C")), min_width="120px"),
+                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(""), rx.text("Opening Balance", font_size="11px", font_weight="700", font_style="italic", color="#059669")), min_width="120px"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
-                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(""), rx.text("₹ ", GLViewState.open_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#30A46C")), text_align="right", min_width="100px"),
+                                    rx.table.cell(rx.cond(GLViewState.ob_on_dr, rx.text(""), rx.text("₹ ", GLViewState.open_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#059669")), text_align="right", min_width="100px"),
                                     bg="#FAFBFC",
                                 ),
                                 # Data rows
@@ -320,37 +321,37 @@ def gl_view_page() -> rx.Component:
                                 rx.table.row(
                                     rx.table.cell(rx.text(""), min_width="110px"),
                                     rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(GLViewState.end_date, font_size="11px", font_family="'JetBrains Mono', monospace"), rx.text("")), min_width="75px"),
-                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text("Closing Balance", font_size="11px", font_weight="700", font_style="italic", color="#4F6EF7"), rx.text("")), min_width="120px"),
+                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text("Closing Balance", font_size="11px", font_weight="700", font_style="italic", color="#4361EE"), rx.text("")), min_width="120px"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
-                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text("₹ ", GLViewState.close_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4F6EF7"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #1A1D23"),
+                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text("₹ ", GLViewState.close_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4361EE"), rx.text("")), text_align="right", min_width="100px", border_right="3px solid #0F1117"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
                                     rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(""), rx.text(GLViewState.end_date, font_size="11px", font_family="'JetBrains Mono', monospace")), min_width="75px"),
-                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(""), rx.text("Closing Balance", font_size="11px", font_weight="700", font_style="italic", color="#30A46C")), min_width="120px"),
+                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(""), rx.text("Closing Balance", font_size="11px", font_weight="700", font_style="italic", color="#059669")), min_width="120px"),
                                     rx.table.cell(rx.text(""), min_width="110px"),
-                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(""), rx.text("₹ ", GLViewState.close_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#30A46C")), text_align="right", min_width="100px"),
+                                    rx.table.cell(rx.cond(GLViewState.cb_on_dr, rx.text(""), rx.text("₹ ", GLViewState.close_bal_fmt, font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#059669")), text_align="right", min_width="100px"),
                                     bg="#FAFBFC",
                                 ),
                                 # Grand total row
                                 rx.table.row(
                                     rx.table.cell(rx.text(""), col_span=3),
                                     rx.table.cell(rx.text("TOTAL", font_size="11px", font_weight="700"), min_width="110px"),
-                                    rx.table.cell(rx.text("₹ ", GLViewState.grand_dr_fmt, font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4F6EF7"), text_align="right", min_width="100px", border_right="3px solid #1A1D23"),
+                                    rx.table.cell(rx.text("₹ ", GLViewState.grand_dr_fmt, font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#4361EE"), text_align="right", min_width="100px", border_right="3px solid #0F1117"),
                                     rx.table.cell(rx.text(""), col_span=3),
                                     rx.table.cell(rx.text("TOTAL", font_size="11px", font_weight="700"), min_width="110px"),
-                                    rx.table.cell(rx.text("₹ ", GLViewState.grand_cr_fmt, font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#30A46C"), text_align="right", min_width="100px"),
-                                    bg="#F0F2F6", border_top="2px solid #1A1D23",
+                                    rx.table.cell(rx.text("₹ ", GLViewState.grand_cr_fmt, font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="700", color="#059669"), text_align="right", min_width="100px"),
+                                    bg="#F0F2F6", border_top="2px solid #0F1117",
                                 ),
                             ),
                             width="100%",
                         ),
                         overflow_x="auto",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow="hidden",
                 ),
                 # Empty state
-                rx.cond(GLViewState.can_view, rx.box(rx.text("Click 'View Ledger' to load data", font_size="13px", color="#9CA3AF"), text_align="center", padding="40px", bg="white", border_radius="10px", border="1px solid #E2E5EB"), rx.box(rx.text("Select filters to view ledger", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose entities, GL account, and date range.", font_size="13px", color="#9CA3AF"), text_align="center", padding="60px 40px", bg="white", border_radius="10px", border="1px solid #E2E5EB")),
+                rx.cond(GLViewState.can_view, rx.box(rx.text("Click 'View Ledger' to load data", font_size="13px", color="#94A3B8"), text_align="center", padding="40px", bg="white", border_radius="12px", border="1px solid #E1E5EE"), rx.box(rx.text("Select filters to view ledger", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose entities, GL account, and date range.", font_size="13px", color="#94A3B8"), text_align="center", padding="60px 40px", bg="white", border_radius="12px", border="1px solid #E1E5EE")),
             ),
             max_width="1600px", margin="0 auto", padding="20px 24px 60px",
         ),
-        min_height="100vh", bg="#F7F8FA", on_mount=GLViewState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=GLViewState.load_data,
     ))

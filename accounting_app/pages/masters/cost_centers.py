@@ -58,7 +58,7 @@ class CostCentersState(rx.State):
 def _row_cost_centers_page(item: dict, index: int) -> rx.Component:
     is_editing = CostCentersState.editing_ids.contains(item["id"])
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.cond(
             is_editing,
             rx.input(value=item["name"], on_change=lambda val: CostCentersState.update_name(item["id"], val), placeholder="Cost center name...", font_weight="500", font_size="13px"),
@@ -80,12 +80,12 @@ def cost_centers_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("CC", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #6E56CF, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.heading("Cost Centers", size="4"), rx.text(CostCentersState.filtered_items.length(), " items", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.text("CC", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #7C3AED, #4361EE)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.heading("Cost Centers", size="4"), rx.text(CostCentersState.filtered_items.length(), " items", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
             rx.cond(CostCentersState.edit_count > 0, rx.badge(CostCentersState.edit_count, " editing", color_scheme="yellow"), rx.fragment()),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(rx.box(
             rx.input(placeholder="Filter...", value=CostCentersState.filter_text, on_change=CostCentersState.set_filter, width="300px", margin_bottom="16px"),
@@ -97,7 +97,7 @@ def cost_centers_page() -> rx.Component:
                 )),
                 rx.table.body(rx.foreach(CostCentersState.filtered_items, lambda item, idx: _row_cost_centers_page(item, idx))),
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px", box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
         ), max_width="700px", margin="0 auto", padding="24px"),
-        min_height="100vh", bg="#F7F8FA", on_mount=CostCentersState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=CostCentersState.load_data,
     ))

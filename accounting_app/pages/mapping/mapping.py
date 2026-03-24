@@ -509,8 +509,8 @@ def _filter_item_row_map(item: dict) -> rx.Component:
     return rx.hstack(
         rx.cond(
             item["selected"] == "yes",
-            rx.icon("square-check", size=14, color="#4F6EF7"),
-            rx.icon("square", size=14, color="#D1D5DB"),
+            rx.icon("square-check", size=14, color="#4361EE"),
+            rx.icon("square", size=14, color="#CBD5E1"),
         ),
         rx.text(item["value"], font_size="13px"),
         on_click=MappingState.toggle_filter_item(item["value"]),
@@ -533,16 +533,16 @@ def _col_header_left(label: str, col_index: int, col_key: str, **kwargs) -> rx.C
             rx.hstack(
                 rx.text(
                     label, font_size="11px", font_weight="600",
-                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                    color=rx.cond(is_active, "#4361EE", "inherit"),
                 ),
                 rx.text(
                     MappingState.left_sort_indicators[col_index],
-                    font_size="10px", color="#4F6EF7", font_weight="700",
+                    font_size="10px", color="#4361EE", font_weight="700",
                 ),
                 spacing="1",
                 on_click=MappingState.toggle_sort("left", col_key),
                 cursor="pointer",
-                _hover={"color": "#4F6EF7"},
+                _hover={"color": "#4361EE"},
             ),
             rx.box(
                 rx.icon_button(
@@ -551,19 +551,19 @@ def _col_header_left(label: str, col_index: int, col_key: str, **kwargs) -> rx.C
                     variant="ghost",
                     size="1",
                     color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                     border_radius="4px",
                     padding="0",
                     min_width="20px",
                     height="20px",
-                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                    _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
                 ),
                 position="relative",
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -578,16 +578,16 @@ def _col_header_right(label: str, col_index: int, col_key: str, **kwargs) -> rx.
             rx.hstack(
                 rx.text(
                     label, font_size="11px", font_weight="600",
-                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                    color=rx.cond(is_active, "#4361EE", "inherit"),
                 ),
                 rx.text(
                     MappingState.right_sort_indicators[col_index],
-                    font_size="10px", color="#4F6EF7", font_weight="700",
+                    font_size="10px", color="#4361EE", font_weight="700",
                 ),
                 spacing="1",
                 on_click=MappingState.toggle_sort("right", col_key),
                 cursor="pointer",
-                _hover={"color": "#4F6EF7"},
+                _hover={"color": "#4361EE"},
             ),
             rx.box(
                 rx.icon_button(
@@ -596,19 +596,19 @@ def _col_header_right(label: str, col_index: int, col_key: str, **kwargs) -> rx.
                     variant="ghost",
                     size="1",
                     color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                     border_radius="4px",
                     padding="0",
                     min_width="20px",
                     height="20px",
-                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                    _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
                 ),
                 position="relative",
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -624,7 +624,7 @@ def _filter_modal_map() -> rx.Component:
                     rx.cond(
                         MappingState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(
                                     value=MappingState.filter_modal_range_from,
@@ -632,7 +632,7 @@ def _filter_modal_map() -> rx.Component:
                                     placeholder="Min",
                                     size="2", flex="1",
                                 ),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(
                                     value=MappingState.filter_modal_range_to,
                                     on_change=MappingState.set_filter_modal_range_to,
@@ -643,12 +643,12 @@ def _filter_modal_map() -> rx.Component:
                             ),
                             margin_bottom="12px",
                             padding_bottom="12px",
-                            border_bottom="1px solid #E5E7EB",
+                            border_bottom="1px solid #E9ECF2",
                         ),
                         rx.fragment(),
                     ),
                     # Search within values
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(
                         value=MappingState.filter_modal_search,
                         on_change=MappingState.set_filter_modal_search,
@@ -660,7 +660,7 @@ def _filter_modal_map() -> rx.Component:
                         rx.button("Select All", on_click=MappingState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
                         rx.button("Clear", on_click=MappingState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(MappingState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(MappingState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     # Checkbox list
@@ -668,7 +668,7 @@ def _filter_modal_map() -> rx.Component:
                         rx.foreach(MappingState.filter_modal_items, _filter_item_row_map),
                         max_height="260px",
                         overflow_y="auto",
-                        border="1px solid #E5E7EB",
+                        border="1px solid #E9ECF2",
                         border_radius="6px",
                         padding="4px",
                     ),
@@ -683,6 +683,7 @@ def _filter_modal_map() -> rx.Component:
                 spacing="3", margin_top="16px", width="100%",
             ),
             on_escape_key_down=MappingState.close_filter_modal,
+            max_width="480px",
         ),
         open=MappingState.filter_modal_open,
         on_open_change=lambda v: MappingState.close_filter_modal(),
@@ -697,10 +698,10 @@ def _left_row(t: dict, index: int) -> rx.Component:
         rx.table.cell(rx.checkbox(checked=is_sel, on_change=lambda v: MappingState.toggle_left(t["sr_number"])), width="30px", text_align="center"),
         rx.table.cell(rx.text(t["date"], font_size="11px"), min_width="70px"),
         rx.table.cell(rx.vstack(rx.hstack(rx.text(t["sr_number"], font_size="10px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.cond(has_links, rx.badge("Linked", color_scheme="yellow", size="1", variant="soft"), rx.fragment()), spacing="2"), rx.cond(has_links, rx.text(t["linked_count"], " linked", font_size="9px", color="#92400E"), rx.fragment()), spacing="1"), min_width="130px"),
-        rx.table.cell(rx.text("₹ ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color=rx.cond(is_pos, "#30A46C", "#E5484D")), text_align="right", min_width="90px"),
-        rx.table.cell(rx.text(t["name"], font_size="11px", color="#6B7280", max_width="100px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="100px"),
-        rx.table.cell(rx.text(t["narration"], font_size="11px", color="#6B7280", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="120px"),
-        bg=rx.cond(is_sel, "#EEF1FE", "white"), _hover={"bg": rx.cond(is_sel, "#EEF1FE", "#F7F8FA")},
+        rx.table.cell(rx.text("₹ ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color=rx.cond(is_pos, "#059669", "#DC2626")), text_align="right", min_width="90px"),
+        rx.table.cell(rx.text(t["name"], font_size="11px", color="#5C6475", max_width="100px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="100px"),
+        rx.table.cell(rx.text(t["narration"], font_size="11px", color="#5C6475", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="120px"),
+        bg=rx.cond(is_sel, "#EEF2FF", "white"), _hover={"bg": rx.cond(is_sel, "#EEF2FF", "#F8FAFC")},
     )
 
 def _right_row(t: dict, index: int) -> rx.Component:
@@ -711,10 +712,10 @@ def _right_row(t: dict, index: int) -> rx.Component:
         rx.table.cell(rx.checkbox(checked=is_sel, on_change=lambda v: MappingState.toggle_right(t["sr_number"])), width="30px", text_align="center"),
         rx.table.cell(rx.text(t["date"], font_size="11px"), min_width="70px"),
         rx.table.cell(rx.vstack(rx.hstack(rx.text(t["sr_number"], font_size="10px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.badge(t["txn_type"], color_scheme="green", size="1", variant="soft"), rx.cond(has_links, rx.badge("Linked", color_scheme="yellow", size="1", variant="soft"), rx.fragment()), spacing="2"), spacing="1"), min_width="140px"),
-        rx.table.cell(rx.text("₹ ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color=rx.cond(is_pos, "#30A46C", "#E5484D")), text_align="right", min_width="90px"),
-        rx.table.cell(rx.text(t["name"], font_size="11px", color="#6B7280", max_width="100px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="100px"),
-        rx.table.cell(rx.text(t["narration"], font_size="11px", color="#6B7280", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="120px"),
-        bg=rx.cond(is_sel, "#E9F9EF", "white"), _hover={"bg": rx.cond(is_sel, "#E9F9EF", "#F7F8FA")},
+        rx.table.cell(rx.text("₹ ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color=rx.cond(is_pos, "#059669", "#DC2626")), text_align="right", min_width="90px"),
+        rx.table.cell(rx.text(t["name"], font_size="11px", color="#5C6475", max_width="100px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="100px"),
+        rx.table.cell(rx.text(t["narration"], font_size="11px", color="#5C6475", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), min_width="120px"),
+        bg=rx.cond(is_sel, "#E9F9EF", "white"), _hover={"bg": rx.cond(is_sel, "#E9F9EF", "#F8FAFC")},
     )
 
 def _type_pill(label: str) -> rx.Component:
@@ -724,31 +725,31 @@ def _type_pill(label: str) -> rx.Component:
 
 def mapping_page() -> rx.Component:
     return layout(rx.box(
-        rx.hstack(rx.hstack(rx.box(rx.text("TM", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Transaction Mapping", size="4"), rx.text("Link related transactions", font_size="11px", color="#9CA3AF")), spacing="3"), rx.cond(MappingState.message != "", rx.badge(MappingState.message, color_scheme="green", size="2"), rx.fragment()), justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100"),
+        rx.hstack(rx.hstack(rx.box(rx.text("TM", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Transaction Mapping", size="4"), rx.text("Link related transactions", font_size="11px", color="#94A3B8")), spacing="3"), rx.cond(MappingState.message != "", rx.badge(MappingState.message, color_scheme="green", size="2"), rx.fragment()), justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100"),
         rx.box(
             # Header controls
-            rx.box(rx.hstack(rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(MappingState.entity_name_list, value=MappingState.entity_name, placeholder="Select entity...", on_change=MappingState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Left Side Type *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(TYPE_LABELS, value=MappingState.left_type, placeholder="Select type...", on_change=MappingState.set_left_type, size="2", margin_top="4px", width="100%"), flex="1"), rx.cond(MappingState.has_panels, rx.box(rx.text("Right side linkable:", font_size="11px", color="#6B7280"), rx.text(MappingState.right_labels.join(", "), font_size="12px", font_weight="600", color="#30A46C", margin_top="4px"), flex="2"), rx.box(flex="2")), spacing="4", width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="16px"),
+            rx.box(rx.hstack(rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#5C6475"), rx.select(MappingState.entity_name_list, value=MappingState.entity_name, placeholder="Select entity...", on_change=MappingState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Left Side Type *", font_size="11px", font_weight="600", color="#5C6475"), rx.select(TYPE_LABELS, value=MappingState.left_type, placeholder="Select type...", on_change=MappingState.set_left_type, size="2", margin_top="4px", width="100%"), flex="1"), rx.cond(MappingState.has_panels, rx.box(rx.text("Right side linkable:", font_size="11px", color="#5C6475"), rx.text(MappingState.right_labels.join(", "), font_size="12px", font_weight="600", color="#059669", margin_top="4px"), flex="2"), rx.box(flex="2")), spacing="4", width="100%"), bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="16px"),
             # Empty state
-            rx.cond(MappingState.has_panels, rx.fragment(), rx.box(rx.text("Select Entity & Transaction Type", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose an entity, then a transaction type for the left panel.", font_size="13px", color="#9CA3AF"), text_align="center", padding="60px 40px", bg="white", border_radius="10px", border="1px solid #E2E5EB")),
+            rx.cond(MappingState.has_panels, rx.fragment(), rx.box(rx.text("Select Entity & Transaction Type", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose an entity, then a transaction type for the left panel.", font_size="13px", color="#94A3B8"), text_align="center", padding="60px 40px", bg="white", border_radius="12px", border="1px solid #E1E5EE")),
             # Action bar + panels
             rx.cond(MappingState.has_panels, rx.vstack(
                 rx.cond(MappingState.has_selection,
                     rx.hstack(
-                        rx.text(MappingState.left_sel_count, " left, ", MappingState.right_sel_count, " right selected", font_size="12px", color="#6B7280"),
+                        rx.text(MappingState.left_sel_count, " left, ", MappingState.right_sel_count, " right selected", font_size="12px", color="#5C6475"),
                         rx.spacer(),
                         rx.button("Clear", on_click=MappingState.clear_selection, variant="outline", size="2"),
                         rx.button("Link Selected", on_click=MappingState.handle_link, color_scheme="green", size="2", disabled=rx.cond(MappingState.can_link, False, True)),
-                        spacing="3", padding="10px 16px", bg="#F0F2F6", border_radius="8px", border="1px solid #E2E5EB", margin_bottom="12px",
+                        spacing="3", padding="10px 16px", bg="#F0F2F6", border_radius="8px", border="1px solid #E1E5EE", margin_bottom="12px",
                     ),
                     rx.fragment()
                 ),
                 rx.hstack(
                     # LEFT
-                    rx.box(rx.hstack(rx.text(MappingState.left_type, font_size="13px", font_weight="700", color="#4F6EF7"), rx.spacer(), rx.text(MappingState.left_count, " total", font_size="10px", color="#6B7280"), rx.badge(MappingState.left_linked_count, " linked", color_scheme="yellow", size="1"), rx.badge(MappingState.left_unlinked_count, " unlinked", color_scheme="gray", size="1"), spacing="2", padding="10px 14px", border_bottom="2px solid #4F6EF7"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("", width="30px"), _col_header_left("Date", 0, "date", min_width="70px"), _col_header_left("Txn No.", 1, "sr_number", min_width="130px"), _col_header_left("Amount", 2, "amount", min_width="90px", text_align="right"), _col_header_left("Name", 3, "name", min_width="100px"), _col_header_left("Narration", 4, "narration", min_width="120px"))), rx.table.body(rx.foreach(MappingState.left_filtered_txns, lambda t, idx: _left_row(t, idx))), width="100%"), overflow_x="auto", max_height="60vh", overflow_y="auto"), bg="white", border_radius="10px", border="1px solid #D4DAFA", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow="hidden", flex="1"),
+                    rx.box(rx.hstack(rx.text(MappingState.left_type, font_size="13px", font_weight="700", color="#4361EE"), rx.spacer(), rx.text(MappingState.left_count, " total", font_size="10px", color="#5C6475"), rx.badge(MappingState.left_linked_count, " linked", color_scheme="yellow", size="1"), rx.badge(MappingState.left_unlinked_count, " unlinked", color_scheme="gray", size="1"), spacing="2", padding="10px 14px", border_bottom="2px solid #4361EE"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("", width="30px"), _col_header_left("Date", 0, "date", min_width="70px"), _col_header_left("Txn No.", 1, "sr_number", min_width="130px"), _col_header_left("Amount", 2, "amount", min_width="90px", text_align="right"), _col_header_left("Name", 3, "name", min_width="100px"), _col_header_left("Narration", 4, "narration", min_width="120px"))), rx.table.body(rx.foreach(MappingState.left_filtered_txns, lambda t, idx: _left_row(t, idx))), width="100%"), overflow_x="auto", max_height="60vh", overflow_y="auto"), bg="white", border_radius="12px", border="1px solid #D4DAFA", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow="hidden", flex="1"),
                     # CENTER
-                    rx.box(rx.box(width="2px", flex="1", bg="#E2E5EB", border_radius="2px"), rx.box(rx.text("🔗", font_size="14px"), width="32px", height="32px", border_radius="50%", bg=rx.cond(MappingState.can_link, "#30A46C", "#F0F2F6"), display="flex", align_items="center", justify_content="center"), rx.box(width="2px", flex="1", bg="#E2E5EB", border_radius="2px"), display="flex", flex_direction="column", align_items="center", justify_content="center", padding="0 6px", min_width="40px"),
+                    rx.box(rx.box(width="2px", flex="1", bg="#E1E5EE", border_radius="2px"), rx.box(rx.text("🔗", font_size="14px"), width="32px", height="32px", border_radius="50%", bg=rx.cond(MappingState.can_link, "#059669", "#F0F2F6"), display="flex", align_items="center", justify_content="center"), rx.box(width="2px", flex="1", bg="#E1E5EE", border_radius="2px"), display="flex", flex_direction="column", align_items="center", justify_content="center", padding="0 6px", min_width="40px"),
                     # RIGHT
-                    rx.box(rx.hstack(rx.text("Linkable", font_size="13px", font_weight="700", color="#30A46C"), rx.spacer(), rx.text(MappingState.right_count, " shown", font_size="10px", color="#6B7280"), spacing="2", padding="10px 14px", border_bottom="2px solid #30A46C"), rx.hstack(rx.button("All", on_click=MappingState.set_right_type_filter(""), size="1", variant=rx.cond(MappingState.right_type_filter == "", "solid", "outline"), color_scheme=rx.cond(MappingState.right_type_filter == "", "green", "gray")), rx.foreach(MappingState.right_labels, lambda label: _type_pill(label)), spacing="2", padding="8px 14px", flex_wrap="wrap"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("", width="30px"), _col_header_right("Date", 0, "date", min_width="70px"), _col_header_right("Txn No.", 1, "sr_number", min_width="140px"), _col_header_right("Amount", 2, "amount", min_width="90px", text_align="right"), _col_header_right("Name", 3, "name", min_width="100px"), _col_header_right("Narration", 4, "narration", min_width="120px"))), rx.table.body(rx.foreach(MappingState.filtered_right_txns, lambda t, idx: _right_row(t, idx))), width="100%"), overflow_x="auto", max_height="60vh", overflow_y="auto"), bg="white", border_radius="10px", border="1px solid #BBF7D0", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow="hidden", flex="1"),
+                    rx.box(rx.hstack(rx.text("Linkable", font_size="13px", font_weight="700", color="#059669"), rx.spacer(), rx.text(MappingState.right_count, " shown", font_size="10px", color="#5C6475"), spacing="2", padding="10px 14px", border_bottom="2px solid #059669"), rx.hstack(rx.button("All", on_click=MappingState.set_right_type_filter(""), size="1", variant=rx.cond(MappingState.right_type_filter == "", "solid", "outline"), color_scheme=rx.cond(MappingState.right_type_filter == "", "green", "gray")), rx.foreach(MappingState.right_labels, lambda label: _type_pill(label)), spacing="2", padding="8px 14px", flex_wrap="wrap"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("", width="30px"), _col_header_right("Date", 0, "date", min_width="70px"), _col_header_right("Txn No.", 1, "sr_number", min_width="140px"), _col_header_right("Amount", 2, "amount", min_width="90px", text_align="right"), _col_header_right("Name", 3, "name", min_width="100px"), _col_header_right("Narration", 4, "narration", min_width="120px"))), rx.table.body(rx.foreach(MappingState.filtered_right_txns, lambda t, idx: _right_row(t, idx))), width="100%"), overflow_x="auto", max_height="60vh", overflow_y="auto"), bg="white", border_radius="12px", border="1px solid #A7F3D0", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow="hidden", flex="1"),
                     spacing="0", width="100%",
                 ),
                 spacing="0", width="100%",
@@ -756,5 +757,5 @@ def mapping_page() -> rx.Component:
             padding="24px 28px 60px",
         ),
         _filter_modal_map(),
-        min_height="100vh", bg="#F7F8FA", on_mount=MappingState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=MappingState.load_data,
     ))

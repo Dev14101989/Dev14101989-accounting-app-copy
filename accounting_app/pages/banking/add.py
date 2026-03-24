@@ -158,7 +158,7 @@ class BankAddState(rx.State):
 def _bank_add_row(r: dict, index: int) -> rx.Component:
     is_done = r["status"] == "done"
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF"), text_align="center", width="30px"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8"), text_align="center", width="30px"),
         rx.table.cell(rx.select(BankAddState.entity_name_list, value=r["entity_name"], placeholder="Entity...", on_change=lambda v: BankAddState.update_row(r["id"], "entity_name", v), size="1"), min_width="120px"),
         rx.table.cell(rx.input(value=r["txn_date"], placeholder="DD/MM/YYYY", on_change=lambda v: BankAddState.update_row(r["id"], "txn_date", v), size="1"), min_width="90px"),
         rx.table.cell(rx.select(BankAddState.gl_name_list, value=r["gl_name"], placeholder="GL...", on_change=lambda v: BankAddState.update_row(r["id"], "gl_name", v), size="1"), min_width="120px"),
@@ -188,18 +188,18 @@ def _cc_modal_row(a: dict, index: int) -> rx.Component:
 def bank_add_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("BK", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Add Bank Transaction", size="4"), rx.text("Manual entry — no bank statement", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("BK", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Add Bank Transaction", size="4"), rx.text("Manual entry — no bank statement", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(
                 rx.cond(BankAddState.done_count > 0, rx.badge(BankAddState.done_count, " sent to Approve", color_scheme="green", size="2"), rx.fragment()),
                 rx.cond(BankAddState.message != "", rx.badge(BankAddState.message, color_scheme="blue", size="2"), rx.fragment()),
                 spacing="2",
             ),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             rx.box(
-                rx.text("Payments = negative amount, Receipts = positive amount. On \"Done\", transaction moves to Approve.", font_size="11px", color="#9CA3AF", padding="8px 16px", bg="#EEF1FE", border_radius="6px", margin_bottom="12px"),
-                rx.hstack(rx.text("TRANSACTIONS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Row", on_click=BankAddState.add_row, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="10px 20px", border_bottom="1px solid #E2E5EB"),
+                rx.text("Payments = negative amount, Receipts = positive amount. On \"Done\", transaction moves to Approve.", font_size="11px", color="#94A3B8", padding="8px 16px", bg="#EEF2FF", border_radius="6px", margin_bottom="12px"),
+                rx.hstack(rx.text("TRANSACTIONS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), rx.button("+ Add Row", on_click=BankAddState.add_row, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="10px 20px", border_bottom="1px solid #E1E5EE"),
                 rx.box(
                     rx.table.root(
                         rx.table.header(rx.table.row(
@@ -221,11 +221,11 @@ def bank_add_page() -> rx.Component:
                     ),
                     overflow_x="auto", padding="0 16px 16px",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow="hidden",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow="hidden",
             ),
             padding="24px 28px 60px",
         ),
         # CC Modal
         rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Cost Center Allocation"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankAddState.cc_allocs, lambda a, i: _cc_modal_row(a, i))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=BankAddState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", BankAddState.cc_total, "%", font_weight="700", font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=BankAddState.close_cc, variant="outline", size="2"), rx.button("Save", on_click=BankAddState.save_cc, size="2", color_scheme="green"), spacing="3", justify="end", margin_top="16px")), open=BankAddState.show_cc_modal, on_open_change=lambda v: BankAddState.close_cc()),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankAddState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankAddState.load_data,
     ))

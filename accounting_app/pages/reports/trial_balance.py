@@ -369,20 +369,20 @@ def _entity_check(name: str) -> rx.Component:
         rx.checkbox(checked=is_sel, on_change=lambda v: TBState.toggle_entity(name)),
         rx.text(name, font_size="12px"),
         spacing="2", padding="4px 12px", cursor="pointer",
-        bg=rx.cond(is_sel, "#EEF1FE", "white"),
+        bg=rx.cond(is_sel, "#EEF2FF", "white"),
     )
 
 def _tb_row(row: dict, index: int) -> rx.Component:
     has_dr = row["has_dr"] == "yes"
     has_cr = row["has_cr"] == "yes"
     return rx.table.row(
-        rx.table.cell(rx.link(row["gl_name"], on_click=TBState.nav_gl_view(row["gl_name"]), font_size="11px", font_weight="500", color="#4F6EF7", text_decoration="underline", cursor="pointer"), min_width="160px"),
-        rx.table.cell(rx.text(row["t1"], font_size="11px", color="#6B7280"), min_width="90px"),
-        rx.table.cell(rx.text(row["t2"], font_size="11px", color="#6B7280"), min_width="100px"),
-        rx.table.cell(rx.text(row["s1"], font_size="11px", color="#6B7280"), min_width="90px"),
-        rx.table.cell(rx.cond(row["s2"] != "", rx.text(row["s2"], font_size="11px", color="#6B7280"), rx.text("—", color="#D1D5DB")), min_width="100px"),
-        rx.table.cell(rx.cond(has_dr, rx.text("₹ ", row["dr_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4F6EF7"), rx.text("—", color="#D1D5DB")), text_align="right", min_width="110px", bg=rx.cond(has_dr, "#FAFBFF", "white")),
-        rx.table.cell(rx.cond(has_cr, rx.text("₹ ", row["cr_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#30A46C"), rx.text("—", color="#D1D5DB")), text_align="right", min_width="110px", bg=rx.cond(has_cr, "#F0FFF4", "white")),
+        rx.table.cell(rx.link(row["gl_name"], on_click=TBState.nav_gl_view(row["gl_name"]), font_size="11px", font_weight="500", color="#4361EE", text_decoration="underline", cursor="pointer"), min_width="160px"),
+        rx.table.cell(rx.text(row["t1"], font_size="11px", color="#5C6475"), min_width="90px"),
+        rx.table.cell(rx.text(row["t2"], font_size="11px", color="#5C6475"), min_width="100px"),
+        rx.table.cell(rx.text(row["s1"], font_size="11px", color="#5C6475"), min_width="90px"),
+        rx.table.cell(rx.cond(row["s2"] != "", rx.text(row["s2"], font_size="11px", color="#5C6475"), rx.text("—", color="#CBD5E1")), min_width="100px"),
+        rx.table.cell(rx.cond(has_dr, rx.text("₹ ", row["dr_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4361EE"), rx.text("—", color="#CBD5E1")), text_align="right", min_width="110px", bg=rx.cond(has_dr, "#FAFBFF", "white")),
+        rx.table.cell(rx.cond(has_cr, rx.text("₹ ", row["cr_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#059669"), rx.text("—", color="#CBD5E1")), text_align="right", min_width="110px", bg=rx.cond(has_cr, "#F0FFF4", "white")),
     )
 
 
@@ -391,8 +391,8 @@ def _filter_item_row_tb(item: dict) -> rx.Component:
     return rx.hstack(
         rx.cond(
             item["selected"] == "yes",
-            rx.icon("square-check", size=14, color="#4F6EF7"),
-            rx.icon("square", size=14, color="#D1D5DB"),
+            rx.icon("square-check", size=14, color="#4361EE"),
+            rx.icon("square", size=14, color="#CBD5E1"),
         ),
         rx.text(item["value"], font_size="13px"),
         on_click=TBState.toggle_filter_item(item["value"]),
@@ -415,16 +415,16 @@ def _col_header_tb(label: str, col_index: int, col_key: str, **kwargs) -> rx.Com
             rx.hstack(
                 rx.text(
                     label, font_size="11px", font_weight="600",
-                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                    color=rx.cond(is_active, "#4361EE", "inherit"),
                 ),
                 rx.text(
                     TBState.sort_indicators[col_index],
-                    font_size="10px", color="#4F6EF7", font_weight="700",
+                    font_size="10px", color="#4361EE", font_weight="700",
                 ),
                 spacing="1",
                 on_click=TBState.toggle_sort(col_key),
                 cursor="pointer",
-                _hover={"color": "#4F6EF7"},
+                _hover={"color": "#4361EE"},
             ),
             rx.box(
                 rx.icon_button(
@@ -433,19 +433,19 @@ def _col_header_tb(label: str, col_index: int, col_key: str, **kwargs) -> rx.Com
                     variant="ghost",
                     size="1",
                     color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                     border_radius="4px",
                     padding="0",
                     min_width="20px",
                     height="20px",
-                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                    _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
                 ),
                 position="relative",
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -461,7 +461,7 @@ def _filter_modal_tb() -> rx.Component:
                     rx.cond(
                         TBState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(
                                     value=TBState.filter_modal_range_from,
@@ -469,7 +469,7 @@ def _filter_modal_tb() -> rx.Component:
                                     placeholder="From",
                                     size="2", flex="1",
                                 ),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(
                                     value=TBState.filter_modal_range_to,
                                     on_change=TBState.set_filter_modal_range_to,
@@ -480,12 +480,12 @@ def _filter_modal_tb() -> rx.Component:
                             ),
                             margin_bottom="12px",
                             padding_bottom="12px",
-                            border_bottom="1px solid #E5E7EB",
+                            border_bottom="1px solid #E9ECF2",
                         ),
                         rx.fragment(),
                     ),
                     # Search within values
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(
                         value=TBState.filter_modal_search,
                         on_change=TBState.set_filter_modal_search,
@@ -497,7 +497,7 @@ def _filter_modal_tb() -> rx.Component:
                         rx.button("Select All", on_click=TBState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
                         rx.button("Clear", on_click=TBState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(TBState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(TBState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     # Checkbox list
@@ -505,7 +505,7 @@ def _filter_modal_tb() -> rx.Component:
                         rx.foreach(TBState.filter_modal_items, _filter_item_row_tb),
                         max_height="260px",
                         overflow_y="auto",
-                        border="1px solid #E5E7EB",
+                        border="1px solid #E9ECF2",
                         border_radius="6px",
                         padding="4px",
                     ),
@@ -520,6 +520,7 @@ def _filter_modal_tb() -> rx.Component:
                 spacing="3", margin_top="16px", width="100%",
             ),
             on_escape_key_down=TBState.close_filter_modal,
+            max_width="480px",
         ),
         open=TBState.filter_modal_open,
         on_open_change=lambda v: TBState.close_filter_modal(),
@@ -530,7 +531,7 @@ def trial_balance_page() -> rx.Component:
     return layout(rx.box(
         # Top bar
         rx.hstack(
-            rx.hstack(rx.box(rx.text("TB", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Trial Balance", size="4"), rx.text("GL-wise Debit / Credit balances", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("TB", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Trial Balance", size="4"), rx.text("GL-wise Debit / Credit balances", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(
                 rx.cond(TBState.row_count > 0,
                     rx.cond(TBState.is_balanced,
@@ -541,28 +542,29 @@ def trial_balance_page() -> rx.Component:
                 rx.cond(TBState.message != "", rx.badge(TBState.message, color_scheme="blue", size="2"), rx.fragment()),
                 spacing="2",
             ),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             # Filters
             rx.box(
                 rx.hstack(
-                    rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"), rx.button(TBState.entity_display, on_click=TBState.toggle_entity_picker, variant="outline", size="2", margin_top="4px", width="100%"), flex="1.5"),
-                    rx.box(rx.text("As On Date *", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=TBState.as_on_date, on_change=TBState.set_as_on_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
+                    rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#5C6475"), rx.button(TBState.entity_display, on_click=TBState.toggle_entity_picker, variant="outline", size="2", margin_top="4px", width="100%"), flex="1.5"),
+                    rx.box(rx.text("As On Date *", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=TBState.as_on_date, on_change=TBState.set_as_on_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
                     rx.box(rx.text("", font_size="11px"), rx.button("Generate", on_click=TBState.load_tb, size="2", color_scheme="blue", margin_top="18px", disabled=rx.cond(TBState.can_view, False, True)), flex="0.5"),
                     spacing="4", width="100%",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="16px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="16px",
             ),
 
             # Entity picker
             rx.alert_dialog.root(rx.alert_dialog.content(
                 rx.alert_dialog.title("Select Entities"),
                 rx.alert_dialog.description(rx.box(
-                    rx.hstack(rx.button(rx.cond(TBState.selected_entities.length() == TBState.entity_name_list.length(), "Deselect All", "Select All"), on_click=TBState.select_all_entities, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text(TBState.selected_entities.length(), " selected", font_size="11px", color="#6B7280"), spacing="2", padding="8px 0", border_bottom="1px solid #E2E5EB", margin_bottom="8px"),
+                    rx.hstack(rx.button(rx.cond(TBState.selected_entities.length() == TBState.entity_name_list.length(), "Deselect All", "Select All"), on_click=TBState.select_all_entities, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text(TBState.selected_entities.length(), " selected", font_size="11px", color="#5C6475"), spacing="2", padding="8px 0", border_bottom="1px solid #E1E5EE", margin_bottom="8px"),
                     rx.vstack(rx.foreach(TBState.entity_name_list, lambda name: _entity_check(name)), spacing="1", max_height="300px", overflow_y="auto"),
                 )),
                 rx.hstack(rx.button("Done", on_click=TBState.close_entity_picker, size="2", color_scheme="blue"), justify="end", margin_top="16px"),
+                max_width="480px",
             ), open=TBState.show_entity_picker, on_open_change=lambda v: TBState.close_entity_picker()),
 
             # Table
@@ -588,22 +590,22 @@ def trial_balance_page() -> rx.Component:
                     rx.hstack(
                         rx.spacer(),
                         rx.text("Total Dr: ", font_size="12px", font_weight="600"),
-                        rx.text("₹ ", TBState.total_dr_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4F6EF7"),
+                        rx.text("₹ ", TBState.total_dr_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4361EE"),
                         rx.text("Total Cr: ", font_size="12px", font_weight="600", margin_left="20px"),
-                        rx.text("₹ ", TBState.total_cr_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#30A46C"),
+                        rx.text("₹ ", TBState.total_cr_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#059669"),
                         rx.cond(TBState.is_balanced, rx.badge("✓ Balanced", color_scheme="green", size="2", margin_left="12px"), rx.badge("Diff: ₹ ", TBState.diff_fmt, color_scheme="red", size="2", margin_left="12px")),
-                        padding="12px 20px", border_top="2px solid #1A1D23",
+                        padding="12px 20px", border_top="2px solid #0F1117",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow="hidden",
                 ),
                 # Empty state
                 rx.cond(TBState.can_view,
-                    rx.box(rx.text("Click 'Generate' to load Trial Balance", font_size="13px", color="#9CA3AF"), text_align="center", padding="40px", bg="white", border_radius="10px", border="1px solid #E2E5EB"),
-                    rx.box(rx.text("Select Entities & Date", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose entities and as-on date to generate Trial Balance.", font_size="13px", color="#9CA3AF"), text_align="center", padding="60px 40px", bg="white", border_radius="10px", border="1px solid #E2E5EB"),
+                    rx.box(rx.text("Click 'Generate' to load Trial Balance", font_size="13px", color="#94A3B8"), text_align="center", padding="40px", bg="white", border_radius="12px", border="1px solid #E1E5EE"),
+                    rx.box(rx.text("Select Entities & Date", font_size="16px", font_weight="600", margin_bottom="6px"), rx.text("Choose entities and as-on date to generate Trial Balance.", font_size="13px", color="#94A3B8"), text_align="center", padding="60px 40px", bg="white", border_radius="12px", border="1px solid #E1E5EE"),
                 ),
             ),
             max_width="1400px", margin="0 auto", padding="20px 24px 60px",
         ),
         _filter_modal_tb(),
-        min_height="100vh", bg="#F7F8FA", on_mount=TBState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=TBState.load_data,
     ))

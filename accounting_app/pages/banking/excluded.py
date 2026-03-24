@@ -72,8 +72,8 @@ def _excluded_row(item: dict, index: int) -> rx.Component:
         rx.table.cell(rx.text(item["txn_ref"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500")),
         rx.table.cell(rx.text(item["date"], font_size="11px")),
         rx.table.cell(rx.text(item["entity_name"], font_size="11px", font_weight="500")),
-        rx.table.cell(rx.text(item["bank_name"], font_size="11px", color="#6B7280")),
-        rx.table.cell(rx.text(item["narration"], font_size="11px", color="#6B7280", max_width="250px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(item["bank_name"], font_size="11px", color="#5C6475")),
+        rx.table.cell(rx.text(item["narration"], font_size="11px", color="#5C6475", max_width="250px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text("₹ ", item["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="700"), text_align="right"),
         rx.table.cell(rx.button("Include", on_click=BankExcludedState.include_item(item["id"]), size="1", color_scheme="green"), text_align="center"),
     )
@@ -82,13 +82,13 @@ def _excluded_row(item: dict, index: int) -> rx.Component:
 def bank_excluded_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("EX", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #E5484D, #F76B15)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Excluded Transactions", size="4"), rx.text(BankExcludedState.item_count, " excluded", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("EX", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #DC2626, #F76B15)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Excluded Transactions", size="4"), rx.text(BankExcludedState.item_count, " excluded", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(
                 rx.cond(BankExcludedState.selected_count > 0, rx.hstack(rx.text(BankExcludedState.selected_count, " selected", font_size="12px"), rx.button("Include Selected", on_click=BankExcludedState.bulk_include, size="2", color_scheme="green"), spacing="2"), rx.fragment()),
                 rx.cond(BankExcludedState.message != "", rx.badge(BankExcludedState.message, color_scheme="green", size="2"), rx.fragment()),
                 spacing="3",
             ),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             rx.box(
@@ -106,9 +106,9 @@ def bank_excluded_page() -> rx.Component:
                     rx.table.body(rx.foreach(BankExcludedState.items, lambda item, idx: _excluded_row(item, idx))),
                     width="100%",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow_x="auto",
             ),
             padding="24px 28px 60px",
         ),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankExcludedState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankExcludedState.load_data,
     ))

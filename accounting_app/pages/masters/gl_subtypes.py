@@ -186,7 +186,7 @@ class GLSubTypesState(rx.State):
 
 def _subtype_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(item["name"], font_size="13px", font_weight="500")),
         rx.table.cell(
             rx.hstack(
@@ -204,20 +204,20 @@ def _landing_card(num: int, label: str) -> rx.Component:
         rx.hstack(
             rx.box(
                 rx.text(str(num), font_weight="700", font_size="16px", color="white"),
-                width="44px", height="44px", border_radius="10px",
-                bg="linear-gradient(135deg, #30A46C, #4F6EF7)",
+                width="44px", height="44px", border_radius="12px",
+                bg="linear-gradient(135deg, #059669, #4361EE)",
                 display="flex", align_items="center", justify_content="center",
             ),
             rx.box(
-                rx.text(f"GL SubType {num}", font_size="11px", color="#9CA3AF", font_weight="600", text_transform="uppercase", letter_spacing="0.05em"),
-                rx.text(label, font_size="15px", font_weight="600", color="#1A1D23"),
+                rx.text(f"GL SubType {num}", font_size="11px", color="#94A3B8", font_weight="600", text_transform="uppercase", letter_spacing="0.05em"),
+                rx.text(label, font_size="15px", font_weight="600", color="#0F1117"),
             ),
-            rx.icon("chevron-right", size=20, color="#9CA3AF", margin_left="auto"),
+            rx.icon("chevron-right", size=20, color="#94A3B8", margin_left="auto"),
             spacing="3", align="center", width="100%",
         ),
-        padding="16px 20px", bg="white", border_radius="10px", border="1px solid #E2E5EB",
-        box_shadow="0 1px 2px rgba(0,0,0,0.05)", cursor="pointer",
-        _hover={"border_color": "#30A46C", "box_shadow": "0 2px 8px rgba(48,164,108,0.15)"},
+        padding="16px 20px", bg="white", border_radius="12px", border="1px solid #E1E5EE",
+        box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", cursor="pointer",
+        _hover={"border_color": "#059669", "box_shadow": "0 2px 8px rgba(48,164,108,0.15)"},
         on_click=GLSubTypesState.select_type(num),
     )
 
@@ -227,10 +227,10 @@ def _subtype_modal() -> rx.Component:
         rx.alert_dialog.content(
             rx.alert_dialog.title(GLSubTypesState.modal_title),
             rx.alert_dialog.description(rx.box(
-                rx.cond(GLSubTypesState.modal_message != "", rx.box(rx.text(GLSubTypesState.modal_message, color="#E5484D", font_size="12px"), margin_bottom="12px"), rx.fragment()),
+                rx.cond(GLSubTypesState.modal_message != "", rx.box(rx.text(GLSubTypesState.modal_message, color="#DC2626", font_size="12px"), margin_bottom="12px"), rx.fragment()),
                 rx.vstack(
                     rx.box(
-                        rx.hstack(rx.text("Name", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                        rx.hstack(rx.text("Name", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"),
                         rx.input(value=GLSubTypesState.form_name, on_change=GLSubTypesState.set_form_name, placeholder="Subtype name...", size="2", margin_top="4px", width="100%"),
                     ),
                     spacing="3", width="100%",
@@ -274,7 +274,7 @@ def _delete_blocked_dialog() -> rx.Component:
         rx.alert_dialog.content(
             rx.alert_dialog.title("Cannot Delete"),
             rx.alert_dialog.description(
-                rx.text(GLSubTypesState.delete_blocked_message, font_size="13px", color="#6B7280"),
+                rx.text(GLSubTypesState.delete_blocked_message, font_size="13px", color="#5C6475"),
             ),
             rx.hstack(
                 rx.button("OK", on_click=GLSubTypesState.close_delete_blocked, size="2", color_scheme="blue"),
@@ -293,11 +293,11 @@ def _detail_view() -> rx.Component:
         rx.hstack(
             rx.hstack(
                 rx.button(rx.icon("arrow-left", size=16), on_click=GLSubTypesState.go_back, variant="ghost", size="1"),
-                rx.box(rx.heading(GLSubTypesState.selected_title, size="4"), rx.text(GLSubTypesState.filtered_items.length(), " values", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.heading(GLSubTypesState.selected_title, size="4"), rx.text(GLSubTypesState.filtered_items.length(), " values", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
             rx.button("+ Add New", on_click=GLSubTypesState.open_add_modal, size="2", color_scheme="green"),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE",
         ),
         rx.box(rx.box(
             rx.input(placeholder="Filter...", value=GLSubTypesState.filter_text, on_change=GLSubTypesState.set_filter, width="300px", margin_bottom="16px"),
@@ -309,7 +309,7 @@ def _detail_view() -> rx.Component:
                 )),
                 rx.table.body(rx.foreach(GLSubTypesState.filtered_items, lambda item, idx: _subtype_row(item, idx))),
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px", box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
         ), max_width="700px", margin="0 auto", padding="24px"),
     )
 
@@ -318,11 +318,11 @@ def gl_subtypes_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("GS", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #30A46C, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.heading("GL SubTypes", size="4"), rx.text("Select a subtype category", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.text("GS", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #059669, #4361EE)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.heading("GL SubTypes", size="4"), rx.text("Select a subtype category", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
-            padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.cond(
             GLSubTypesState.is_landing,
@@ -341,5 +341,5 @@ def gl_subtypes_page() -> rx.Component:
         _subtype_modal(),
         _delete_confirm_dialog(),
         _delete_blocked_dialog(),
-        min_height="100vh", bg="#F7F8FA", on_mount=GLSubTypesState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=GLSubTypesState.load_data,
     ))

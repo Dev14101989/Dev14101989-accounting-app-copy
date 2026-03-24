@@ -61,8 +61,8 @@ NAV_SECTIONS = [
 def nav_item(item: dict) -> rx.Component:
     return rx.link(
         rx.text(
-            item["label"], font_size="13px", color="#1A1D23",
-            _hover={"color": "#4F6EF7"},
+            item["label"], font_size="13px", color="#0F1117",
+            _hover={"color": "#4361EE"},
             padding="6px 16px 6px 36px", width="100%", cursor="pointer",
         ),
         href=item["href"], width="100%", text_decoration="none",
@@ -75,12 +75,12 @@ def nav_section_expanded(section: dict) -> rx.Component:
     is_open = SidebarState.open_sections.contains(title)
     return rx.box(
         rx.hstack(
-            rx.icon(section["icon"], size=16, color="#6B7280"),
-            rx.text(title, font_size="11px", font_weight="700", color="#6B7280", text_transform="uppercase", letter_spacing="0.05em"),
+            rx.icon(section["icon"], size=16, color="#5C6475"),
+            rx.text(title, font_size="11px", font_weight="700", color="#5C6475", text_transform="uppercase", letter_spacing="0.05em"),
             rx.spacer(),
-            rx.cond(is_open, rx.icon("chevron-down", size=14, color="#9CA3AF"), rx.icon("chevron-right", size=14, color="#9CA3AF")),
+            rx.cond(is_open, rx.icon("chevron-down", size=14, color="#94A3B8"), rx.icon("chevron-right", size=14, color="#94A3B8")),
             spacing="2", padding="10px 16px", cursor="pointer",
-            _hover={"bg": "#F7F8FA"}, border_radius="6px",
+            _hover={"bg": "#F8FAFC"}, border_radius="6px",
             on_click=SidebarState.toggle_section(title),
         ),
         rx.cond(is_open,
@@ -95,11 +95,11 @@ def nav_section_collapsed(section: dict) -> rx.Component:
     """Icon-only with tooltip showing section title."""
     return rx.tooltip(
         rx.box(
-            rx.icon(section["icon"], size=18, color="#6B7280"),
+            rx.icon(section["icon"], size=18, color="#5C6475"),
             width="100%", padding="12px 0",
             display="flex", align_items="center", justify_content="center",
             cursor="pointer", border_radius="6px",
-            _hover={"bg": "#F7F8FA"},
+            _hover={"bg": "#F8FAFC"},
             on_click=SidebarState.toggle_sidebar,
         ),
         content=section["title"],
@@ -118,11 +118,11 @@ def sidebar() -> rx.Component:
                     rx.box(
                         rx.text("AC", font_weight="700", font_size="11px", color="white"),
                         width="34px", height="30px", border_radius="8px",
-                        bg="linear-gradient(135deg, #4F6EF7, #6E56CF)",
+                        bg="linear-gradient(135deg, #4361EE, #7C3AED)",
                         display="flex", align_items="center", justify_content="center",
                     ),
                     padding="16px 0", display="flex", justify_content="center",
-                    border_bottom="1px solid #E2E5EB",
+                    border_bottom="1px solid #E1E5EE",
                 ),
                 # Section icons
                 rx.box(
@@ -138,10 +138,10 @@ def sidebar() -> rx.Component:
                         variant="ghost", size="2", color_scheme="gray",
                     ),
                     padding="12px 0", display="flex", justify_content="center",
-                    border_top="1px solid #E2E5EB",
+                    border_top="1px solid #E1E5EE",
                 ),
                 width="60px", height="100vh", bg="white",
-                border_right="1px solid #E2E5EB",
+                border_right="1px solid #E1E5EE",
                 display="flex", flex_direction="column",
                 position="fixed", left="0", top="0", z_index="50",
                 box_shadow="1px 0 2px rgba(0,0,0,0.05)",
@@ -153,14 +153,14 @@ def sidebar() -> rx.Component:
                     rx.box(
                         rx.text("AC", font_weight="700", font_size="11px", color="white"),
                         width="34px", height="30px", border_radius="8px",
-                        bg="linear-gradient(135deg, #4F6EF7, #6E56CF)",
+                        bg="linear-gradient(135deg, #4361EE, #7C3AED)",
                         display="flex", align_items="center", justify_content="center",
                     ),
                     rx.box(
-                        rx.text("Accounting", font_size="15px", font_weight="700", color="#1A1D23"),
-                        rx.text("Software", font_size="11px", color="#9CA3AF"),
+                        rx.text("Accounting", font_size="15px", font_weight="700", color="#0F1117"),
+                        rx.text("Software", font_size="11px", color="#94A3B8"),
                     ),
-                    spacing="3", padding="16px", border_bottom="1px solid #E2E5EB",
+                    spacing="3", padding="16px", border_bottom="1px solid #E1E5EE",
                 ),
                 # Sections
                 rx.box(
@@ -176,13 +176,13 @@ def sidebar() -> rx.Component:
                             on_click=SidebarState.toggle_sidebar,
                             variant="ghost", size="2", color_scheme="gray",
                         ),
-                        rx.text("Collapse", font_size="11px", color="#9CA3AF"),
+                        rx.text("Collapse", font_size="11px", color="#94A3B8"),
                         spacing="2", justify="center",
                     ),
-                    padding="12px 16px", border_top="1px solid #E2E5EB",
+                    padding="12px 16px", border_top="1px solid #E1E5EE",
                 ),
                 width="250px", height="100vh", bg="white",
-                border_right="1px solid #E2E5EB",
+                border_right="1px solid #E1E5EE",
                 display="flex", flex_direction="column",
                 position="fixed", left="0", top="0", z_index="50",
                 box_shadow="1px 0 2px rgba(0,0,0,0.05)",
@@ -199,7 +199,7 @@ def layout(page_content: rx.Component) -> rx.Component:
             margin_left=rx.cond(SidebarState.is_collapsed, "60px", "250px"),
             width=rx.cond(SidebarState.is_collapsed, "calc(100% - 60px)", "calc(100% - 250px)"),
             min_height="100vh",
-            bg="#F7F8FA",
+            bg="#F4F6F9",
             transition="margin-left 0.2s, width 0.2s",
         ),
         spacing="0",

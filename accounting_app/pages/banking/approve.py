@@ -449,7 +449,7 @@ class BankApproveState(rx.State):
 # ── Render ──
 def _filter_item_row_approve(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=BankApproveState.toggle_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px",
@@ -464,23 +464,23 @@ def _col_header_approve(label: str, col_index: int, col_key: str, **kwargs) -> r
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
-                rx.text(BankApproveState.sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
-                spacing="1", on_click=BankApproveState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4F6EF7"},
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4361EE", "inherit")),
+                rx.text(BankApproveState.sort_indicators[col_index], font_size="10px", color="#4361EE", font_weight="700"),
+                spacing="1", on_click=BankApproveState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4361EE"},
             ),
             rx.icon_button(
                 rx.icon("list-filter", size=10),
                 on_click=BankApproveState.open_filter_modal(col_key),
                 variant="ghost", size="1",
                 color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                 border_radius="4px", padding="0", min_width="20px", height="20px",
-                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -494,10 +494,10 @@ def _filter_modal_approve() -> rx.Component:
                     rx.cond(
                         BankApproveState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(value=BankApproveState.filter_modal_range_from, on_change=BankApproveState.set_filter_modal_range_from, placeholder="From", size="2", flex="1"),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(value=BankApproveState.filter_modal_range_to, on_change=BankApproveState.set_filter_modal_range_to, placeholder="To", size="2", flex="1"),
                                 spacing="2",
                             ),
@@ -505,18 +505,18 @@ def _filter_modal_approve() -> rx.Component:
                         ),
                         rx.fragment(),
                     ),
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(value=BankApproveState.filter_modal_search, on_change=BankApproveState.set_filter_modal_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                     rx.hstack(
                         rx.button("All", on_click=BankApproveState.select_all_filter_items, variant="ghost", size="1"),
                         rx.button("Clear", on_click=BankApproveState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(BankApproveState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(BankApproveState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     rx.box(
                         rx.foreach(BankApproveState.filter_modal_items, _filter_item_row_approve),
-                        max_height="260px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                        max_height="260px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px",
                     ),
                 ),
             ),
@@ -560,12 +560,12 @@ def _approve_row(item: dict, index: int) -> rx.Component:
         rx.table.cell(rx.text(item["date"], font_size="10px")),
         rx.table.cell(rx.text(item["entity_name"], font_size="10px", font_weight="500")),
         rx.table.cell(rx.text(item["period"], font_size="10px")),
-        rx.table.cell(rx.text(item["gl_display"], font_size="10px", color="#6B7280")),
-        rx.table.cell(rx.text(item["bank_narration"], font_size="10px", color="#6B7280", max_width="130px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(item["gl_display"], font_size="10px", color="#5C6475")),
+        rx.table.cell(rx.text(item["bank_narration"], font_size="10px", color="#5C6475", max_width="130px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text(item["narration"], font_size="10px", color="#374151", max_width="130px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text("₹ ", item["total_dr_fmt"], font_size="10px", font_family="'JetBrains Mono', monospace"), text_align="right"),
         rx.table.cell(rx.text("₹ ", item["total_cr_fmt"], font_size="10px", font_family="'JetBrains Mono', monospace"), text_align="right"),
-        rx.table.cell(rx.text(item["cc_summary"], font_size="10px", color="#6B7280")),
+        rx.table.cell(rx.text(item["cc_summary"], font_size="10px", color="#5C6475")),
         rx.table.cell(rx.cond(balanced, rx.badge("✓", color_scheme="green", size="1"), rx.badge("✗", color_scheme="red", size="1")), text_align="center"),
         rx.table.cell(rx.hstack(
             rx.button("GL", on_click=BankApproveState.open_gl(item["sr_number"]), size="1", variant="outline", color_scheme="blue"),
@@ -579,9 +579,9 @@ def _approve_row(item: dict, index: int) -> rx.Component:
 def bank_approve_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("AP", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #30A46C, #4F6EF7)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Approve Bank Transactions", size="4"), rx.text(BankApproveState.result_count, " pending approval", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("AP", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #059669, #4361EE)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Approve Bank Transactions", size="4"), rx.text(BankApproveState.result_count, " pending approval", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(rx.cond(BankApproveState.selected_count > 0, rx.hstack(rx.text(BankApproveState.selected_count, " selected", font_size="12px"), rx.button("Approve Selected", on_click=BankApproveState.bulk_approve, size="2", color_scheme="green"), spacing="2"), rx.fragment()), rx.cond(BankApproveState.message != "", rx.badge(BankApproveState.message, color_scheme="green", size="2"), rx.fragment()), spacing="3"),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             rx.box(rx.table.root(rx.table.header(rx.table.row(
@@ -599,7 +599,7 @@ def bank_approve_page() -> rx.Component:
                 rx.table.column_header_cell(rx.text("CC", font_size="11px", font_weight="600")),
                 rx.table.column_header_cell(rx.text("Bal", font_size="11px", font_weight="600"), text_align="center"),
                 rx.table.column_header_cell(rx.text("Actions", font_size="11px", font_weight="600")),
-            )), rx.table.body(rx.foreach(BankApproveState.filtered_sorted_items, lambda item, idx: _approve_row(item, idx))), width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto"),
+            )), rx.table.body(rx.foreach(BankApproveState.filtered_sorted_items, lambda item, idx: _approve_row(item, idx))), width="100%"), bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow_x="auto"),
             padding="24px 28px 60px",
         ),
         # GL Edit Modal
@@ -607,15 +607,15 @@ def bank_approve_page() -> rx.Component:
             rx.alert_dialog.title("Edit Transaction — ", BankApproveState.gl_sr),
             rx.alert_dialog.description(rx.box(
                 rx.hstack(
-                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=BankApproveState.edit_date, on_change=BankApproveState.set_edit_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280"), rx.select(BankApproveState.periods, value=BankApproveState.edit_period, on_change=BankApproveState.set_edit_period, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=BankApproveState.edit_narration, on_change=BankApproveState.set_edit_narration, size="2", margin_top="4px"), flex="2"),
+                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=BankApproveState.edit_date, on_change=BankApproveState.set_edit_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
+                    rx.box(rx.text("Period", font_size="11px", font_weight="600", color="#5C6475"), rx.select(BankApproveState.periods, value=BankApproveState.edit_period, on_change=BankApproveState.set_edit_period, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=BankApproveState.edit_narration, on_change=BankApproveState.set_edit_narration, size="2", margin_top="4px"), flex="2"),
                     spacing="3", margin_bottom="16px",
                 ),
-                rx.text("Positive = Debit, Negative = Credit. Must net to zero.", font_size="11px", color="#9CA3AF", margin_bottom="12px"),
+                rx.text("Positive = Debit, Negative = Credit. Must net to zero.", font_size="11px", color="#94A3B8", margin_bottom="12px"),
                 rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Debit (₹)", width="120px", text_align="right"), rx.table.column_header_cell("Credit (₹)", width="120px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankApproveState.gl_lines, lambda l, idx: _gl_line_row(l, idx))), width="100%"),
-                rx.hstack(rx.button("+ Add Line", on_click=BankApproveState.add_gl_line, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Dr: ₹ ", BankApproveState.gl_total_dr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#30A46C"), rx.text("Cr: ₹ ", BankApproveState.gl_total_cr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#E5484D"), rx.cond(BankApproveState.gl_modal_is_balanced, rx.badge("✓ Balanced", color_scheme="green", size="1"), rx.badge("✗ Unbalanced", color_scheme="red", size="1")), margin_top="12px"),
-                rx.box(rx.text("COST CENTER ALLOCATION", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="8px", margin_top="16px"),
+                rx.hstack(rx.button("+ Add Line", on_click=BankApproveState.add_gl_line, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Dr: ₹ ", BankApproveState.gl_total_dr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#059669"), rx.text("Cr: ₹ ", BankApproveState.gl_total_cr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#DC2626"), rx.cond(BankApproveState.gl_modal_is_balanced, rx.badge("✓ Balanced", color_scheme="green", size="1"), rx.badge("✗ Unbalanced", color_scheme="red", size="1")), margin_top="12px"),
+                rx.box(rx.text("COST CENTER ALLOCATION", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="8px", margin_top="16px"),
                     rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankApproveState.cc_allocs_edit, lambda a, i: _cc_edit_row(a, i))), width="100%"),
                     rx.hstack(rx.button("+ Add Row", on_click=BankApproveState.add_cc_edit_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", BankApproveState.cc_edit_total, "%", font_weight="700"), margin_top="8px"),
                 ),
@@ -625,5 +625,5 @@ def bank_approve_page() -> rx.Component:
         ), open=BankApproveState.show_gl, on_open_change=lambda v: BankApproveState.close_gl()),
         # Filter Modal
         _filter_modal_approve(),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankApproveState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankApproveState.load_data,
     ))

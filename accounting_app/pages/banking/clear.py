@@ -470,7 +470,7 @@ def _cc_row(a: dict, index: int) -> rx.Component:
 
 def _filter_item_row_clear(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=BankClearState.toggle_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px",
@@ -485,23 +485,23 @@ def _col_header_clear(label: str, col_index: int, col_key: str, **kwargs) -> rx.
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="9px", font_weight="700", color=rx.cond(is_active, "#4F6EF7", "inherit")),
-                rx.text(BankClearState.sort_indicators[col_index], font_size="9px", color="#4F6EF7", font_weight="700"),
-                spacing="1", on_click=BankClearState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4F6EF7"},
+                rx.text(label, font_size="9px", font_weight="700", color=rx.cond(is_active, "#4361EE", "inherit")),
+                rx.text(BankClearState.sort_indicators[col_index], font_size="9px", color="#4361EE", font_weight="700"),
+                spacing="1", on_click=BankClearState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4361EE"},
             ),
             rx.icon_button(
                 rx.icon("list-filter", size=10),
                 on_click=BankClearState.open_filter_modal(col_key),
                 variant="ghost", size="1",
                 color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                 border_radius="4px", padding="0", min_width="20px", height="20px",
-                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -515,10 +515,10 @@ def _filter_modal_clear() -> rx.Component:
                     rx.cond(
                         BankClearState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(value=BankClearState.filter_modal_range_from, on_change=BankClearState.set_filter_modal_range_from, placeholder="From", size="2", flex="1"),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(value=BankClearState.filter_modal_range_to, on_change=BankClearState.set_filter_modal_range_to, placeholder="To", size="2", flex="1"),
                                 spacing="2",
                             ),
@@ -526,18 +526,18 @@ def _filter_modal_clear() -> rx.Component:
                         ),
                         rx.fragment(),
                     ),
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(value=BankClearState.filter_modal_search, on_change=BankClearState.set_filter_modal_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                     rx.hstack(
                         rx.button("All", on_click=BankClearState.select_all_filter_items, variant="ghost", size="1"),
                         rx.button("Clear", on_click=BankClearState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(BankClearState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(BankClearState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     rx.box(
                         rx.foreach(BankClearState.filter_modal_items, _filter_item_row_clear),
-                        max_height="260px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                        max_height="260px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px",
                     ),
                 ),
             ),
@@ -561,8 +561,8 @@ def _clear_row(item: dict, index: int) -> rx.Component:
         rx.table.cell(rx.text(item["txn_ref"], font_size="10px", font_family="'JetBrains Mono', monospace")),
         rx.table.cell(rx.text(item["date"], font_size="10px")),
         rx.table.cell(rx.text(item["entity_name"], font_size="10px", font_weight="500")),
-        rx.table.cell(rx.text(item["bank_name"], font_size="10px", color="#6B7280")),
-        rx.table.cell(rx.text(item["narration"], font_size="10px", color="#6B7280", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(item["bank_name"], font_size="10px", color="#5C6475")),
+        rx.table.cell(rx.text(item["narration"], font_size="10px", color="#5C6475", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text("₹ ", item["amount_fmt"], font_size="10px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right"),
         # SW fields
         rx.table.cell(rx.input(value=item["sw_date"], placeholder="DD/MM/YYYY", on_change=lambda v: BankClearState.update_sw(item["id"], "sw_date", v), size="1"), min_width="85px"),
@@ -578,9 +578,9 @@ def _clear_row(item: dict, index: int) -> rx.Component:
 def bank_clear_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("CL", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Clear Bank Transactions", size="4"), rx.text(BankClearState.item_count, " pending clearance", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("CL", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Clear Bank Transactions", size="4"), rx.text(BankClearState.item_count, " pending clearance", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(rx.cond(BankClearState.selected_count > 0, rx.hstack(rx.text(BankClearState.selected_count, " selected", font_size="12px"), rx.button("Bulk Clear", on_click=BankClearState.bulk_send, size="2", color_scheme="green"), spacing="2"), rx.fragment()), rx.cond(BankClearState.message != "", rx.badge(BankClearState.message, color_scheme="blue", size="2"), rx.fragment()), spacing="3"),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             rx.box(rx.table.root(rx.table.header(rx.table.row(
@@ -591,21 +591,21 @@ def bank_clear_page() -> rx.Component:
                 _col_header_clear("Bank", 3, "bank_name"),
                 _col_header_clear("Bank Narration", 4, "narration"),
                 _col_header_clear("Amount", 5, "amount", text_align="right"),
-                rx.table.column_header_cell(rx.text("Txn Date *", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("GL *", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Period *", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("CC *", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Doc Link", color="#30A46C", font_size="9px", font_weight="700")),
-                rx.table.column_header_cell(rx.text("Clearing Narration", color="#30A46C", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("Txn Date *", color="#059669", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("GL *", color="#059669", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("Period *", color="#059669", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("CC *", color="#059669", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("Doc Link", color="#059669", font_size="9px", font_weight="700")),
+                rx.table.column_header_cell(rx.text("Clearing Narration", color="#059669", font_size="9px", font_weight="700")),
                 rx.table.column_header_cell(rx.text("Action", font_size="9px", font_weight="700")),
-            )), rx.table.body(rx.foreach(BankClearState.filtered_sorted_items, lambda item, idx: _clear_row(item, idx))), width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto"),
+            )), rx.table.body(rx.foreach(BankClearState.filtered_sorted_items, lambda item, idx: _clear_row(item, idx))), width="100%"), bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow_x="auto"),
             padding="24px 28px 60px",
         ),
         # GL Split Modal
         rx.alert_dialog.root(rx.alert_dialog.content(
             rx.alert_dialog.title("GL Split — Allocate Bank Amount"),
             rx.alert_dialog.description(rx.box(
-                rx.text("Positive = Debit, Negative = Credit. Total must offset bank amount to zero.", font_size="11px", color="#9CA3AF", margin_bottom="8px"),
+                rx.text("Positive = Debit, Negative = Credit. Total must offset bank amount to zero.", font_size="11px", color="#94A3B8", margin_bottom="8px"),
                 rx.hstack(rx.text("Bank Amount: ₹ ", BankClearState.gl_modal_bank_amt_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), spacing="2", margin_bottom="12px"),
                 rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Amount (₹)", width="140px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankClearState.gl_lines, lambda l, idx: _gl_line_row(l, idx))), width="100%"),
                 rx.hstack(
@@ -623,5 +623,5 @@ def bank_clear_page() -> rx.Component:
         rx.alert_dialog.root(rx.alert_dialog.content(rx.alert_dialog.title("Cost Center Allocation"), rx.alert_dialog.description(rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(BankClearState.cc_allocs, lambda a, i: _cc_row(a, i))), width="100%"), rx.hstack(rx.button("+ Add Row", on_click=BankClearState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", BankClearState.cc_total, "%", font_weight="700", font_family="'JetBrains Mono', monospace"), margin_top="12px"))), rx.hstack(rx.button("Cancel", on_click=BankClearState.close_cc, variant="outline", size="2"), rx.button("Save", on_click=BankClearState.save_cc, size="2", color_scheme="green"), spacing="3", justify="end", margin_top="16px")), open=BankClearState.show_cc_modal, on_open_change=lambda v: BankClearState.close_cc()),
         # Filter Modal
         _filter_modal_clear(),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankClearState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankClearState.load_data,
     ))

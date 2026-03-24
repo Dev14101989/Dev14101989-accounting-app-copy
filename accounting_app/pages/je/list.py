@@ -526,8 +526,8 @@ def _filter_item_row(item: dict) -> rx.Component:
     return rx.hstack(
         rx.cond(
             item["selected"] == "yes",
-            rx.icon("square-check", size=14, color="#4F6EF7"),
-            rx.icon("square", size=14, color="#D1D5DB"),
+            rx.icon("square-check", size=14, color="#4361EE"),
+            rx.icon("square", size=14, color="#CBD5E1"),
         ),
         rx.text(item["value"], font_size="13px"),
         on_click=JEListState.toggle_filter_item(item["value"]),
@@ -550,16 +550,16 @@ def _col_header(label: str, col_index: int, col_key: str, **kwargs) -> rx.Compon
             rx.hstack(
                 rx.text(
                     label, font_size="11px", font_weight="600",
-                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                    color=rx.cond(is_active, "#4361EE", "inherit"),
                 ),
                 rx.text(
                     JEListState.sort_indicators[col_index],
-                    font_size="10px", color="#4F6EF7", font_weight="700",
+                    font_size="10px", color="#4361EE", font_weight="700",
                 ),
                 spacing="1",
                 on_click=JEListState.toggle_sort(col_key),
                 cursor="pointer",
-                _hover={"color": "#4F6EF7"},
+                _hover={"color": "#4361EE"},
             ),
             rx.box(
                 rx.icon_button(
@@ -568,34 +568,34 @@ def _col_header(label: str, col_index: int, col_key: str, **kwargs) -> rx.Compon
                     variant="ghost",
                     size="1",
                     color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                     border_radius="4px",
                     padding="0",
                     min_width="20px",
                     height="20px",
-                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                    _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
                 ),
                 position="relative",
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
 
 def _view_line_row(line: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(line["gl_name"], font_size="12px", font_weight="500")),
-        rx.table.cell(rx.text(line["name"], font_size="12px", color="#6B7280")),
+        rx.table.cell(rx.text(line["name"], font_size="12px", color="#5C6475")),
         rx.table.cell(
-            rx.cond(line["has_debit"] == "yes", rx.text("\u20b9 ", line["debit_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#D1D5DB")),
+            rx.cond(line["has_debit"] == "yes", rx.text("\u20b9 ", line["debit_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#CBD5E1")),
             text_align="right",
         ),
         rx.table.cell(
-            rx.cond(line["has_credit"] == "yes", rx.text("\u20b9 ", line["credit_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#D1D5DB")),
+            rx.cond(line["has_credit"] == "yes", rx.text("\u20b9 ", line["credit_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#CBD5E1")),
             text_align="right",
         ),
     )
@@ -611,35 +611,35 @@ def _je_row(je: dict, index: int) -> rx.Component:
     return rx.fragment(
         # ── Main data row ──
         rx.table.row(
-            rx.table.cell(rx.text(je["sr_number"], font_size="12px", font_weight="600", font_family="'JetBrains Mono', monospace", color="#4F6EF7"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(je["document_number"], font_size="12px", color="#6B7280"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["sr_number"], font_size="12px", font_weight="600", font_family="'JetBrains Mono', monospace", color="#4361EE"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["document_number"], font_size="12px", color="#5C6475"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text(je["date"], font_size="12px"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text(je["period"], font_size="12px"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text(je["entity_name"], font_size="12px", font_weight="500"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(je["first_name"], font_size="12px", color="#6B7280"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["first_name"], font_size="12px", color="#5C6475"), on_click=click, cursor="pointer"),
             rx.table.cell(
                 rx.text("\u20b9 ", je["amount_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="600"),
                 text_align="right", on_click=click, cursor="pointer",
             ),
-            rx.table.cell(rx.text(je["narration"], font_size="12px", color="#6B7280", max_width="180px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["narration"], font_size="12px", color="#5C6475", max_width="180px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
             rx.table.cell(
-                rx.cond(is_draft, rx.badge("Yes", color_scheme="yellow", size="1"), rx.text("No", font_size="12px", color="#9CA3AF")),
+                rx.cond(is_draft, rx.badge("Yes", color_scheme="yellow", size="1"), rx.text("No", font_size="12px", color="#94A3B8")),
                 text_align="center", on_click=click, cursor="pointer",
             ),
             rx.table.cell(
-                rx.cond(is_void, rx.badge("VOID", color_scheme="red", size="1"), rx.text("\u2014", color="#D1D5DB")),
+                rx.cond(is_void, rx.badge("VOID", color_scheme="red", size="1"), rx.text("\u2014", color="#CBD5E1")),
                 text_align="center", on_click=click, cursor="pointer",
             ),
-            rx.table.cell(rx.text(je["void_date"], font_size="12px", color="#6B7280"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["void_date"], font_size="12px", color="#5C6475"), on_click=click, cursor="pointer"),
             rx.table.cell(
-                rx.cond(has_link, rx.text("Link", font_size="12px", color="#4F6EF7", text_decoration="underline"), rx.text("\u2014", color="#D1D5DB")),
+                rx.cond(has_link, rx.text("Link", font_size="12px", color="#4361EE", text_decoration="underline"), rx.text("\u2014", color="#CBD5E1")),
                 text_align="center",
             ),
             # GLs
-            rx.table.cell(rx.text(je["first_gl_name"], font_size="12px", color="#6B7280", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(je["first_gl_name"], font_size="12px", color="#5C6475", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
             # Linked
             rx.table.cell(
-                rx.cond(je["has_links"] == "yes", rx.badge(je["linked_count"], " linked", color_scheme="yellow", size="1"), rx.text("\u2014", color="#D1D5DB")),
+                rx.cond(je["has_links"] == "yes", rx.badge(je["linked_count"], " linked", color_scheme="yellow", size="1"), rx.text("\u2014", color="#CBD5E1")),
                 text_align="center", on_click=click, cursor="pointer",
             ),
             rx.table.cell(
@@ -654,8 +654,8 @@ def _je_row(je: dict, index: int) -> rx.Component:
                     spacing="2",
                 ),
             ),
-            bg=rx.cond(is_active, "#EEF1FE", "white"),
-            _hover={"bg": rx.cond(is_active, "#EEF1FE", "#F7F8FA")},
+            bg=rx.cond(is_active, "#EEF2FF", "white"),
+            _hover={"bg": rx.cond(is_active, "#EEF2FF", "#F8FAFC")},
         ),
         # ── Inline detail row ──
         rx.cond(
@@ -665,8 +665,8 @@ def _je_row(je: dict, index: int) -> rx.Component:
                     rx.box(
                         rx.hstack(
                             rx.hstack(
-                                rx.text("LINE ITEMS \u2014 ", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                                rx.text(je["sr_number"], font_size="11px", font_weight="700", color="#4F6EF7", font_family="'JetBrains Mono', monospace"),
+                                rx.text("LINE ITEMS \u2014 ", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                                rx.text(je["sr_number"], font_size="11px", font_weight="700", color="#4361EE", font_family="'JetBrains Mono', monospace"),
                                 spacing="1",
                             ),
                             rx.button(rx.icon("x", size=14), on_click=JEListState.close_view, variant="ghost", size="1"),
@@ -687,7 +687,7 @@ def _je_row(je: dict, index: int) -> rx.Component:
                         ),
                         padding="12px 20px",
                     ),
-                    col_span=15, bg="#F8F9FB", border_top="2px solid #4F6EF7",
+                    col_span=15, bg="#F8F9FB", border_top="2px solid #4361EE",
                 ),
             ),
             rx.fragment(),
@@ -706,7 +706,7 @@ def _filter_modal() -> rx.Component:
                     rx.cond(
                         JEListState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(
                                     value=JEListState.filter_modal_range_from,
@@ -714,7 +714,7 @@ def _filter_modal() -> rx.Component:
                                     placeholder=JEListState.range_label_from,
                                     size="2", flex="1",
                                 ),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(
                                     value=JEListState.filter_modal_range_to,
                                     on_change=JEListState.set_filter_modal_range_to,
@@ -725,12 +725,12 @@ def _filter_modal() -> rx.Component:
                             ),
                             margin_bottom="12px",
                             padding_bottom="12px",
-                            border_bottom="1px solid #E5E7EB",
+                            border_bottom="1px solid #E9ECF2",
                         ),
                         rx.fragment(),
                     ),
                     # Search within values
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(
                         value=JEListState.filter_modal_search,
                         on_change=JEListState.set_filter_modal_search,
@@ -742,7 +742,7 @@ def _filter_modal() -> rx.Component:
                         rx.button("Select All", on_click=JEListState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
                         rx.button("Clear", on_click=JEListState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(JEListState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(JEListState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     # Checkbox list
@@ -750,7 +750,7 @@ def _filter_modal() -> rx.Component:
                         rx.foreach(JEListState.filter_modal_items, _filter_item_row),
                         max_height="260px",
                         overflow_y="auto",
-                        border="1px solid #E5E7EB",
+                        border="1px solid #E9ECF2",
                         border_radius="6px",
                         padding="4px",
                     ),
@@ -779,18 +779,18 @@ def je_list_page() -> rx.Component:
                 rx.box(
                     rx.text("JE", font_weight="700", font_size="11px", color="white"),
                     width="38px", height="34px", border_radius="8px",
-                    bg="linear-gradient(135deg, #4F6EF7, #6E56CF)",
+                    bg="linear-gradient(135deg, #4361EE, #7C3AED)",
                     display="flex", align_items="center", justify_content="center",
                 ),
                 rx.box(
                     rx.heading("Journal Entries", size="4"),
-                    rx.text(JEListState.result_count, " entries", font_size="11px", color="#9CA3AF"),
+                    rx.text(JEListState.result_count, " entries", font_size="11px", color="#94A3B8"),
                 ),
                 spacing="3",
             ),
             rx.link(rx.button("+ New JE", color_scheme="blue", size="2"), href="/je/add"),
             justify="between", padding="12px 32px", bg="white",
-            border_bottom="1px solid #E2E5EB",
+            border_bottom="1px solid #E1E5EE",
             flex_shrink="0",
         ),
 
@@ -802,7 +802,7 @@ def je_list_page() -> rx.Component:
                 rx.text(JEListState.toast_message, font_size="13px", font_weight="500", color="#166534"),
                 rx.spacer(),
                 rx.icon_button(rx.icon("x", size=14), on_click=JEListState.dismiss_toast, variant="ghost", size="1"),
-                padding="8px 32px", bg="#F0FDF4", border_bottom="1px solid #BBF7D0",
+                padding="8px 32px", bg="#ECFDF5", border_bottom="1px solid #A7F3D0",
                 align="center",
                 flex_shrink="0",
             ),
@@ -851,8 +851,8 @@ def je_list_page() -> rx.Component:
                 ),
                 width="100%",
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB",
-            box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE",
+            box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
             overflow_x="auto", overflow_y="auto",
             flex="1", min_height="0",
             margin="0 28px 16px",
@@ -862,5 +862,5 @@ def je_list_page() -> rx.Component:
         _filter_modal(),
 
         direction="column", height="100vh", max_height="100vh", overflow="hidden",
-        bg="#F7F8FA", on_mount=JEListState.load_data,
+        bg="#F4F6F9", on_mount=JEListState.load_data,
     ))

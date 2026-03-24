@@ -655,7 +655,7 @@ class JEEditState(rx.State):
 def _edit_line_row(item: dict, index: int) -> rx.Component:
     _line_locked = JEEditState.edit_date_locked | JEEditState.edit_period_locked
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center", width="40px"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center", width="40px"),
         rx.table.cell(rx.select(JEEditState.gl_name_list, value=item["gl_name"], placeholder="Select GL...", on_change=lambda val: JEEditState.update_line_gl(item["id"], val), size="2", width="100%", disabled=_line_locked), min_width="200px"),
         rx.table.cell(rx.select(JEEditState.ap_ar_name_list, value=item["name"], placeholder="Select name...", on_change=lambda val: JEEditState.update_line_name(item["id"], val), size="2", width="100%", disabled=_line_locked), min_width="160px"),
         rx.table.cell(rx.input(value=item["debit"], placeholder="0.00", on_change=lambda val: JEEditState.update_line_debit(item["id"], val), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}, disabled=_line_locked), min_width="130px"),
@@ -675,22 +675,22 @@ def _edit_cc_row(alloc: dict, index: int) -> rx.Component:
 def _linked_txn_row(t: dict) -> rx.Component:
     is_sel = t["selected"] == "yes"
     return rx.table.row(
-        rx.table.cell(rx.cond(is_sel, rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")), width="30px", text_align="center"),
+        rx.table.cell(rx.cond(is_sel, rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")), width="30px", text_align="center"),
         rx.table.cell(rx.text(t["sr_number"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500")),
         rx.table.cell(rx.badge(t["txn_type"], color_scheme="blue", size="1", variant="soft")),
         rx.table.cell(rx.text(t["date"], font_size="11px")),
         rx.table.cell(rx.text("\u20b9 ", t["amount_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right"),
-        rx.table.cell(rx.text(t["name"], font_size="11px", color="#6B7280", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(t["name"], font_size="11px", color="#5C6475", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         on_click=JEEditState.toggle_linked_txn(t["sr_number"]),
         cursor="pointer",
-        bg=rx.cond(is_sel, "#EEF1FE", "white"),
-        _hover={"bg": rx.cond(is_sel, "#EEF1FE", "#F7F8FA")},
+        bg=rx.cond(is_sel, "#EEF2FF", "white"),
+        _hover={"bg": rx.cond(is_sel, "#EEF2FF", "#F8FAFC")},
     )
 
 
 def _linked_filter_item_row(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=JEEditState.toggle_linked_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px",
@@ -705,25 +705,25 @@ def _col_header_linked(label: str, col_index: int, col_key: str, **kwargs) -> rx
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
-                rx.text(JEEditState.linked_sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4361EE", "inherit")),
+                rx.text(JEEditState.linked_sort_indicators[col_index], font_size="10px", color="#4361EE", font_weight="700"),
                 spacing="1",
                 on_click=JEEditState.toggle_linked_sort(col_key),
-                cursor="pointer", _hover={"color": "#4F6EF7"},
+                cursor="pointer", _hover={"color": "#4361EE"},
             ),
             rx.icon_button(
                 rx.icon("list-filter", size=10),
                 on_click=JEEditState.open_linked_filter_modal(col_key),
                 variant="ghost", size="1",
                 color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                 border_radius="4px", padding="0", min_width="20px", height="20px",
-                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -733,18 +733,18 @@ def _linked_filter_modal() -> rx.Component:
         rx.alert_dialog.content(
             rx.alert_dialog.title(JEEditState.linked_lm_title),
             rx.alert_dialog.description(rx.box(
-                rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                 rx.input(value=JEEditState.linked_lm_search, on_change=JEEditState.set_linked_lm_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                 rx.hstack(
                     rx.button("Select All", on_click=JEEditState.select_all_linked_filter, variant="ghost", size="1", color_scheme="blue"),
                     rx.button("Clear", on_click=JEEditState.clear_all_linked_filter, variant="ghost", size="1"),
                     rx.spacer(),
-                    rx.text(JEEditState.linked_lm_count, " selected", font_size="11px", color="#9CA3AF"),
+                    rx.text(JEEditState.linked_lm_count, " selected", font_size="11px", color="#94A3B8"),
                     spacing="2", margin_bottom="4px",
                 ),
                 rx.box(
                     rx.foreach(JEEditState.linked_filter_modal_items, _linked_filter_item_row),
-                    max_height="240px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                    max_height="240px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px",
                 ),
             )),
             rx.hstack(
@@ -768,60 +768,60 @@ def je_edit_page() -> rx.Component:
         rx.hstack(
             rx.hstack(
                 rx.link(rx.icon_button(rx.icon("arrow-left", size=16), variant="ghost", size="1"), href="/je/list"),
-                rx.box(rx.text("JE", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg=rx.cond(JEEditState.void_active, "#E5484D", "linear-gradient(135deg, #4F6EF7, #6E56CF)"), display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.hstack(rx.heading("Edit Journal Entry", size="4"), rx.cond(JEEditState.void_active, rx.badge("VOID", color_scheme="red", size="2"), rx.fragment()), spacing="2"), rx.text(JEEditState.sr_number, font_size="11px", color="#9CA3AF", font_family="'JetBrains Mono', monospace")),
+                rx.box(rx.text("JE", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg=rx.cond(JEEditState.void_active, "#DC2626", "linear-gradient(135deg, #4361EE, #7C3AED)"), display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.hstack(rx.heading("Edit Journal Entry", size="4"), rx.cond(JEEditState.void_active, rx.badge("VOID", color_scheme="red", size="2"), rx.fragment()), spacing="2"), rx.text(JEEditState.sr_number, font_size="11px", color="#94A3B8", font_family="'JetBrains Mono', monospace")),
                 spacing="3",
             ),
             rx.cond(JEEditState.save_message != "", rx.badge(JEEditState.save_message, color_scheme=rx.cond(JEEditState.save_message.contains("Error"), "red", "green"), size="2"), rx.fragment()),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
 
         rx.box(
             # ── Header ──
             rx.box(
-                rx.text("JOURNAL ENTRY HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("JOURNAL ENTRY HEADER", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.je_date, on_change=JEEditState.set_je_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px", disabled=JEEditState.edit_date_locked), flex="1"),
-                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.entity_name_list, value=JEEditState.entity_name, placeholder="Select entity...", on_change=JEEditState.set_entity_name, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
-                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(JEEditState.periods, value=JEEditState.period, placeholder="Select period...", on_change=JEEditState.set_period, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_period_locked), flex="1"),
-                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.narration, on_change=JEEditState.set_narration, placeholder="Purpose...", size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1.5"),
+                    rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.je_date, on_change=JEEditState.set_je_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(JEEditState.entity_name_list, value=JEEditState.entity_name, placeholder="Select entity...", on_change=JEEditState.set_entity_name, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(JEEditState.periods, value=JEEditState.period, placeholder="Select period...", on_change=JEEditState.set_period, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.narration, on_change=JEEditState.set_narration, placeholder="Purpose...", size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="2"),
                     spacing="4", width="100%",
                 ),
                 rx.hstack(
-                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_number, on_change=JEEditState.set_document_number, size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
-                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.document_link, on_change=JEEditState.set_document_link, size="2", margin_top="4px", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
-                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(JEEditState.cc_summary, on_click=JEEditState.open_cc_modal, variant=rx.cond(JEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(JEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.document_number, on_change=JEEditState.set_document_number, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.document_link, on_change=JEEditState.set_document_link, size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
+                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.button(JEEditState.cc_summary, on_click=JEEditState.open_cc_modal, variant=rx.cond(JEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(JEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked), flex="1"),
                     rx.box(
-                        rx.text("Linked Transaction", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"),
+                        rx.text("Linked Transaction", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"),
                         rx.button(JEEditState.linked_summary, on_click=JEEditState.open_linked_modal, variant=rx.cond(JEEditState.has_linked, "solid", "outline"), color_scheme=rx.cond(JEEditState.has_linked, "blue", "gray"), size="2", margin_top="4px", width="100%", disabled=JEEditState.edit_date_locked | JEEditState.edit_period_locked),
                         flex="1",
                     ),
-                    spacing="4", width="100%", margin_top="12px",
+                    spacing="4", width="100%", margin_top="16px",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # ── Void section ──
             rx.box(
-                rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color=rx.cond(JEEditState.void_active, "#E5484D", "#6B7280"), letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color=rx.cond(JEEditState.void_active, "#DC2626", "#5C6475"), letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("Is Void?", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.select(["No", "Yes"], value=JEEditState.is_void, on_change=JEEditState.set_is_void, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Void Comment", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.void_comment, on_change=JEEditState.set_void_comment, placeholder=rx.cond(JEEditState.void_active, "Reason for voiding...", "N/A"), size="2", margin_top="4px", disabled=rx.cond(JEEditState.void_active, False, True)), flex="1.5"),
-                    rx.box(rx.text("Void Date", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=JEEditState.void_date, size="2", margin_top="4px", disabled=True, style={"font_family": "'JetBrains Mono', monospace"}), flex="1"),
+                    rx.box(rx.text("Is Void?", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.select(["No", "Yes"], value=JEEditState.is_void, on_change=JEEditState.set_is_void, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Void Comment", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.void_comment, on_change=JEEditState.set_void_comment, placeholder=rx.cond(JEEditState.void_active, "Reason for voiding...", "N/A"), size="2", margin_top="4px", width="100%", disabled=rx.cond(JEEditState.void_active, False, True)), flex="2"),
+                    rx.box(rx.text("Void Date", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=JEEditState.void_date, size="2", margin_top="4px", width="100%", disabled=True, style={"font_family": "'JetBrains Mono', monospace"}), flex="1"),
                     spacing="4", width="100%",
                 ),
                 bg=rx.cond(JEEditState.void_active, "#FFF8F8", "white"),
-                border_radius="10px", border=rx.cond(JEEditState.void_active, "1px solid #FECDD3", "1px solid #E2E5EB"),
-                padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                border_radius="12px", border=rx.cond(JEEditState.void_active, "1px solid #FECDD3", "1px solid #E1E5EE"),
+                padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # ── Line items ──
             rx.box(
-                rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=JEEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E2E5EB"),
+                rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=JEEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E1E5EE"),
                 rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("#", width="40px", text_align="center"), rx.table.column_header_cell("GL Account *", min_width="200px"), rx.table.column_header_cell("Name", min_width="160px"), rx.table.column_header_cell("Debit (\u20b9)", min_width="130px", text_align="right"), rx.table.column_header_cell("Credit (\u20b9)", min_width="130px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(JEEditState.lines, lambda item, idx: _edit_line_row(item, idx))), width="100%"), overflow_x="auto", overflow_y="auto", max_height="50vh", padding="0 24px 16px"),
-                rx.hstack(rx.text("Total:", font_weight="700", font_size="13px"), rx.spacer(), rx.box(rx.text("Debit: \u20b9 ", JEEditState.total_debit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"), rx.box(rx.text("Credit: \u20b9 ", JEEditState.total_credit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"), rx.box(width="40px"), padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA"),
-                rx.hstack(rx.cond(JEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(JEEditState.balance_diff, color_scheme="red", size="2")), rx.spacer(), rx.text(JEEditState.amount_words, font_size="12px", color="#6B7280", font_style="italic"), padding="8px 24px", border_top="1px solid #E2E5EB"),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                rx.hstack(rx.text("Total:", font_weight="700", font_size="13px"), rx.spacer(), rx.box(rx.text("Debit: \u20b9 ", JEEditState.total_debit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"), rx.box(rx.text("Credit: \u20b9 ", JEEditState.total_credit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"), rx.box(width="40px"), padding="12px 24px", border_top="2px solid #E1E5EE", bg="#F8FAFC"),
+                rx.hstack(rx.cond(JEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(JEEditState.balance_diff, color_scheme="red", size="2")), rx.spacer(), rx.text(JEEditState.amount_words, font_size="12px", color="#5C6475", font_style="italic"), padding="8px 24px", border_top="1px solid #E1E5EE"),
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
             ),
 
             # ── Actions ──
@@ -835,7 +835,7 @@ def je_edit_page() -> rx.Component:
                 rx.alert_dialog.title("Cost Center Allocation"),
                 rx.alert_dialog.description(rx.box(
                     rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("Cost Center"), rx.table.column_header_cell("%", width="100px", text_align="right"), rx.table.column_header_cell("", width="40px"))), rx.table.body(rx.foreach(JEEditState.cc_allocs, lambda a, i: _edit_cc_row(a, i))), width="100%"),
-                    rx.hstack(rx.button("+ Add Row", on_click=JEEditState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", JEEditState.cc_total_pct, "%", font_weight="700", font_size="13px", color=rx.cond(JEEditState.cc_is_valid, "#30A46C", "#E5484D"), font_family="'JetBrains Mono', monospace"), margin_top="12px"),
+                    rx.hstack(rx.button("+ Add Row", on_click=JEEditState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", JEEditState.cc_total_pct, "%", font_weight="700", font_size="13px", color=rx.cond(JEEditState.cc_is_valid, "#059669", "#DC2626"), font_family="'JetBrains Mono', monospace"), margin_top="12px"),
                 )),
                 rx.hstack(rx.button("Cancel", on_click=JEEditState.close_cc_modal, variant="outline", size="2"), rx.button("Save", on_click=JEEditState.close_cc_modal, size="2", color_scheme="green", disabled=rx.cond(JEEditState.cc_is_valid, False, True)), spacing="3", justify="end", margin_top="16px"),
                 on_escape_key_down=JEEditState.close_cc_modal,
@@ -849,7 +849,7 @@ def je_edit_page() -> rx.Component:
             rx.alert_dialog.content(
                 rx.alert_dialog.title("Linked Transactions"),
                 rx.alert_dialog.description(rx.box(
-                    rx.text(JEEditState.linked_count, " transaction(s) selected", font_size="11px", color="#9CA3AF", margin_bottom="4px"),
+                    rx.text(JEEditState.linked_count, " transaction(s) selected", font_size="11px", color="#94A3B8", margin_bottom="4px"),
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
@@ -863,7 +863,7 @@ def je_edit_page() -> rx.Component:
                             rx.table.body(rx.foreach(JEEditState.filtered_linkable_txns, _linked_txn_row)),
                             width="100%",
                         ),
-                        max_height="300px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px",
+                        max_height="300px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px",
                     ),
                 )),
                 rx.hstack(rx.button("Done", on_click=JEEditState.close_linked_modal, color_scheme="blue", size="2"), spacing="3", justify="end", margin_top="16px"),
@@ -877,5 +877,5 @@ def je_edit_page() -> rx.Component:
         # ── Linked Filter Modal ──
         _linked_filter_modal(),
 
-        min_height="100vh", bg="#F7F8FA", on_mount=JEEditState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=JEEditState.load_data,
     ))

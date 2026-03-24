@@ -392,14 +392,14 @@ def _gl_line_row(l: dict, index: int) -> rx.Component:
     has_cr = l["credit"] != ""
     return rx.table.row(
         rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.select(BankTxnListState.gl_name_list, value=l["gl_name"], placeholder="Select GL...", on_change=lambda v: BankTxnListState.update_gl_line_name(index, v), size="2", width="100%"), rx.text(l["gl_name"], font_size="12px", font_weight="500"))),
-        rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.input(value=l["debit"], placeholder="0.00", on_change=lambda v: BankTxnListState.update_gl_line_dr(index, v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), rx.cond(has_dr, rx.text("₹ ", l["debit"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#30A46C"), rx.text("—", color="#D1D5DB"))), width="120px", text_align="right"),
-        rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.input(value=l["credit"], placeholder="0.00", on_change=lambda v: BankTxnListState.update_gl_line_cr(index, v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), rx.cond(has_cr, rx.text("₹ ", l["credit"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#E5484D"), rx.text("—", color="#D1D5DB"))), width="120px", text_align="right"),
+        rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.input(value=l["debit"], placeholder="0.00", on_change=lambda v: BankTxnListState.update_gl_line_dr(index, v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), rx.cond(has_dr, rx.text("₹ ", l["debit"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#059669"), rx.text("—", color="#CBD5E1"))), width="120px", text_align="right"),
+        rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.input(value=l["credit"], placeholder="0.00", on_change=lambda v: BankTxnListState.update_gl_line_cr(index, v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), rx.cond(has_cr, rx.text("₹ ", l["credit"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#DC2626"), rx.text("—", color="#CBD5E1"))), width="120px", text_align="right"),
         rx.table.cell(rx.cond(BankTxnListState.is_edit_mode, rx.icon_button(rx.icon("x", size=14), on_click=BankTxnListState.remove_gl_line(index), variant="ghost", color_scheme="red", size="1"), rx.fragment()), width="40px"),
     )
 
 def _filter_item_row_list(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4F6EF7"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#4361EE"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=BankTxnListState.toggle_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px",
@@ -414,23 +414,23 @@ def _col_header_list(label: str, col_index: int, col_key: str, **kwargs) -> rx.C
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4F6EF7", "inherit")),
-                rx.text(BankTxnListState.sort_indicators[col_index], font_size="10px", color="#4F6EF7", font_weight="700"),
-                spacing="1", on_click=BankTxnListState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4F6EF7"},
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#4361EE", "inherit")),
+                rx.text(BankTxnListState.sort_indicators[col_index], font_size="10px", color="#4361EE", font_weight="700"),
+                spacing="1", on_click=BankTxnListState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#4361EE"},
             ),
             rx.icon_button(
                 rx.icon("list-filter", size=10),
                 on_click=BankTxnListState.open_filter_modal(col_key),
                 variant="ghost", size="1",
                 color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                 border_radius="4px", padding="0", min_width="20px", height="20px",
-                _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -444,10 +444,10 @@ def _filter_modal_list() -> rx.Component:
                     rx.cond(
                         BankTxnListState.show_range_inputs,
                         rx.box(
-                            rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                            rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                             rx.hstack(
                                 rx.input(value=BankTxnListState.filter_modal_range_from, on_change=BankTxnListState.set_filter_modal_range_from, placeholder="From", size="2", flex="1"),
-                                rx.text("to", font_size="12px", color="#9CA3AF"),
+                                rx.text("to", font_size="12px", color="#94A3B8"),
                                 rx.input(value=BankTxnListState.filter_modal_range_to, on_change=BankTxnListState.set_filter_modal_range_to, placeholder="To", size="2", flex="1"),
                                 spacing="2",
                             ),
@@ -455,18 +455,18 @@ def _filter_modal_list() -> rx.Component:
                         ),
                         rx.fragment(),
                     ),
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(value=BankTxnListState.filter_modal_search, on_change=BankTxnListState.set_filter_modal_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                     rx.hstack(
                         rx.button("All", on_click=BankTxnListState.select_all_filter_items, variant="ghost", size="1"),
                         rx.button("Clear", on_click=BankTxnListState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(BankTxnListState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(BankTxnListState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     rx.box(
                         rx.foreach(BankTxnListState.filter_modal_items, _filter_item_row_list),
-                        max_height="260px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px",
+                        max_height="260px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px",
                     ),
                 ),
             ),
@@ -489,20 +489,20 @@ def _txn_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(rx.checkbox(checked=item["selected"] == "yes", on_change=lambda v: BankTxnListState.toggle_select(item["sr_number"])), text_align="center", width="35px"),
         rx.table.cell(rx.cond(is_stmt, rx.badge("Stmt", color_scheme="blue", size="1"), rx.badge("Manual", color_scheme="violet", size="1"))),
-        rx.table.cell(rx.text(item["sr_number"], font_size="10px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4F6EF7")),
+        rx.table.cell(rx.text(item["sr_number"], font_size="10px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4361EE")),
         rx.table.cell(rx.text(item["bank_txn_ref"], font_size="10px", font_family="'JetBrains Mono', monospace")),
         rx.table.cell(rx.text(item["date"], font_size="10px")),
         rx.table.cell(rx.text(item["entity_name"], font_size="10px", font_weight="500")),
         rx.table.cell(rx.text(item["period"], font_size="10px")),
-        rx.table.cell(rx.text(item["gl_display"], font_size="10px", color="#6B7280")),
-        rx.table.cell(rx.text(item["narration"], font_size="10px", color="#6B7280", max_width="160px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(item["gl_display"], font_size="10px", color="#5C6475")),
+        rx.table.cell(rx.text(item["narration"], font_size="10px", color="#5C6475", max_width="160px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text("₹ ", item["total_dr_fmt"], font_size="10px", font_family="'JetBrains Mono', monospace"), text_align="right"),
         rx.table.cell(rx.text("₹ ", item["total_cr_fmt"], font_size="10px", font_family="'JetBrains Mono', monospace"), text_align="right"),
         rx.table.cell(rx.hstack(
             rx.button("View", on_click=BankTxnListState.view_gl(item["sr_number"]), size="1", variant="outline", color_scheme="blue"),
             rx.cond(
                 item["is_locked"] == "yes",
-                rx.button("Edit", size="1", variant="outline", color_scheme="violet", disabled=True, color="#9CA3AF", cursor="not-allowed"),
+                rx.button("Edit", size="1", variant="outline", color_scheme="violet", disabled=True, color="#94A3B8", cursor="not-allowed"),
                 rx.button("Edit", on_click=BankTxnListState.edit_gl(item["sr_number"]), size="1", variant="outline", color_scheme="violet"),
             ),
             spacing="1",
@@ -513,10 +513,10 @@ def _txn_row(item: dict, index: int) -> rx.Component:
 def bank_txn_list_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("BT", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Bank Transaction List", size="4"), rx.text(BankTxnListState.result_count, " approved transactions", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("BT", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Bank Transaction List", size="4"), rx.text(BankTxnListState.result_count, " approved transactions", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.hstack(
                 rx.cond(BankTxnListState.selected_count > 0, rx.hstack(
-                    rx.text(BankTxnListState.selected_count, " selected", font_size="12px", color="#6B7280"),
+                    rx.text(BankTxnListState.selected_count, " selected", font_size="12px", color="#5C6475"),
                     rx.button("Move to Excluded", on_click=BankTxnListState.move_to_excluded, size="2", color_scheme="red", variant="outline"),
                     rx.button("Move to Clear", on_click=BankTxnListState.move_to_clear, size="2", color_scheme="orange", variant="outline"),
                     spacing="2",
@@ -524,7 +524,7 @@ def bank_txn_list_page() -> rx.Component:
                 rx.cond(BankTxnListState.message != "", rx.badge(BankTxnListState.message, color_scheme="green", size="2"), rx.fragment()),
                 spacing="3",
             ),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             rx.box(rx.table.root(rx.table.header(rx.table.row(
@@ -540,7 +540,7 @@ def bank_txn_list_page() -> rx.Component:
                 _col_header_list("Total Dr", 7, "total_dr", text_align="right"),
                 _col_header_list("Total Cr", 8, "total_cr", text_align="right"),
                 rx.table.column_header_cell(rx.text("Actions", font_size="11px", font_weight="600")),
-            )), rx.table.body(rx.foreach(BankTxnListState.filtered_sorted_items, lambda item, idx: _txn_row(item, idx))), width="100%"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto"),
+            )), rx.table.body(rx.foreach(BankTxnListState.filtered_sorted_items, lambda item, idx: _txn_row(item, idx))), width="100%"), bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow_x="auto"),
             padding="24px 28px 60px",
         ),
         # GL Modal (View or Edit based on gl_mode)
@@ -550,24 +550,24 @@ def bank_txn_list_page() -> rx.Component:
                 # Header fields — editable in edit mode, read-only in view mode
                 rx.cond(BankTxnListState.is_edit_mode,
                     rx.hstack(
-                        rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=BankTxnListState.edit_date, on_change=BankTxnListState.set_edit_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
-                        rx.box(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280"), rx.select(BankTxnListState.periods_list, value=BankTxnListState.edit_period, on_change=BankTxnListState.set_edit_period, size="2", margin_top="4px", width="100%"), flex="1"),
-                        rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=BankTxnListState.edit_narration, on_change=BankTxnListState.set_edit_narration, size="2", margin_top="4px"), flex="2"),
+                        rx.box(rx.text("Date", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=BankTxnListState.edit_date, on_change=BankTxnListState.set_edit_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px"), flex="1"),
+                        rx.box(rx.text("Period", font_size="11px", font_weight="600", color="#5C6475"), rx.select(BankTxnListState.periods_list, value=BankTxnListState.edit_period, on_change=BankTxnListState.set_edit_period, size="2", margin_top="4px", width="100%"), flex="1"),
+                        rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#5C6475"), rx.input(value=BankTxnListState.edit_narration, on_change=BankTxnListState.set_edit_narration, size="2", margin_top="4px"), flex="2"),
                         spacing="3", margin_bottom="16px",
                     ),
                     rx.hstack(
                         rx.text("Date: ", BankTxnListState.edit_date, font_size="12px", font_family="'JetBrains Mono', monospace"),
                         rx.text("Period: ", BankTxnListState.edit_period, font_size="12px"),
-                        rx.text("Narration: ", BankTxnListState.edit_narration, font_size="12px", color="#6B7280"),
+                        rx.text("Narration: ", BankTxnListState.edit_narration, font_size="12px", color="#5C6475"),
                         spacing="4", margin_bottom="12px",
                     ),
                 ),
-                rx.cond(BankTxnListState.is_edit_mode, rx.text("Positive = Debit, Negative = Credit. Must net to zero.", font_size="11px", color="#9CA3AF", margin_bottom="12px"), rx.fragment()),
+                rx.cond(BankTxnListState.is_edit_mode, rx.text("Positive = Debit, Negative = Credit. Must net to zero.", font_size="11px", color="#94A3B8", margin_bottom="12px"), rx.fragment()),
                 rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("GL Account"), rx.table.column_header_cell("Debit (₹)", width="120px", text_align="right"), rx.table.column_header_cell("Credit (₹)", width="120px", text_align="right"), rx.cond(BankTxnListState.is_edit_mode, rx.table.column_header_cell("", width="40px"), rx.fragment()))), rx.table.body(rx.foreach(BankTxnListState.gl_lines, lambda l, idx: _gl_line_row(l, idx))), width="100%"),
                 rx.hstack(
                     rx.cond(BankTxnListState.is_edit_mode, rx.button("+ Add Line", on_click=BankTxnListState.add_gl_line, variant="ghost", size="1", color_scheme="blue"), rx.fragment()),
                     rx.spacer(),
-                    rx.text("Dr: ₹ ", BankTxnListState.gl_total_dr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#30A46C"), rx.text("Cr: ₹ ", BankTxnListState.gl_total_cr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#E5484D"),
+                    rx.text("Dr: ₹ ", BankTxnListState.gl_total_dr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#059669"), rx.text("Cr: ₹ ", BankTxnListState.gl_total_cr_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#DC2626"),
                     rx.cond(BankTxnListState.gl_modal_is_balanced, rx.badge("✓ Balanced", color_scheme="green", size="1"), rx.badge("✗ Unbalanced", color_scheme="red", size="1")),
                     margin_top="12px",
                 ),
@@ -581,5 +581,5 @@ def bank_txn_list_page() -> rx.Component:
         ), open=BankTxnListState.show_gl, on_open_change=lambda v: BankTxnListState.close_gl()),
         # Filter Modal
         _filter_modal_list(),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankTxnListState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankTxnListState.load_data,
     ))

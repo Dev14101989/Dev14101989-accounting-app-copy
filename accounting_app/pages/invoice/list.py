@@ -436,7 +436,7 @@ class InvListState(rx.State):
 
 def _filter_item_row(item: dict) -> rx.Component:
     return rx.hstack(
-        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#30A46C"), rx.icon("square", size=14, color="#D1D5DB")),
+        rx.cond(item["selected"] == "yes", rx.icon("square-check", size=14, color="#059669"), rx.icon("square", size=14, color="#CBD5E1")),
         rx.text(item["value"], font_size="13px"),
         on_click=InvListState.toggle_filter_item(item["value"]),
         cursor="pointer", spacing="2", padding="4px 8px", _hover={"bg": "#F3F4F6"}, border_radius="4px", width="100%",
@@ -450,13 +450,13 @@ def _col_header(label: str, col_index: int, col_key: str, **kwargs) -> rx.Compon
     return rx.table.column_header_cell(
         rx.hstack(
             rx.hstack(
-                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#30A46C", "inherit")),
-                rx.text(InvListState.sort_indicators[col_index], font_size="10px", color="#30A46C", font_weight="700"),
-                spacing="1", on_click=InvListState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#30A46C"},
+                rx.text(label, font_size="11px", font_weight="600", color=rx.cond(is_active, "#059669", "inherit")),
+                rx.text(InvListState.sort_indicators[col_index], font_size="10px", color="#059669", font_weight="700"),
+                spacing="1", on_click=InvListState.toggle_sort(col_key), cursor="pointer", _hover={"color": "#059669"},
             ),
             rx.box(
                 rx.icon_button(rx.icon("list-filter", size=10), on_click=InvListState.open_filter_modal(col_key), variant="ghost", size="1",
-                    color=rx.cond(is_filtered, "white", "#C4C9D4"), bg=rx.cond(is_filtered, "#30A46C", "transparent"),
+                    color=rx.cond(is_filtered, "white", "#C4C9D4"), bg=rx.cond(is_filtered, "#059669", "transparent"),
                     border_radius="4px", padding="0", min_width="20px", height="20px",
                     _hover={"bg": rx.cond(is_filtered, "#2B9A5F", "#F3F4F6")}),
                 position="relative",
@@ -464,16 +464,16 @@ def _col_header(label: str, col_index: int, col_key: str, **kwargs) -> rx.Compon
             spacing="1", align="center",
         ),
         bg=rx.cond(is_active, "#E9F9EF", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #30A46C", "none"),
+        border_bottom=rx.cond(is_active, "2px solid #059669", "none"),
         **kwargs,
     )
 
 
 def _view_line_row(line: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(line["gl_name"], font_size="12px", font_weight="500")),
-        rx.table.cell(rx.text(line["name"], font_size="12px", color="#6B7280")),
+        rx.table.cell(rx.text(line["name"], font_size="12px", color="#5C6475")),
         rx.table.cell(rx.text("\u20b9 ", line["base_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
         rx.table.cell(rx.text("\u20b9 ", line["basic_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
         rx.table.cell(rx.text("\u20b9 ", line["cgst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
@@ -493,27 +493,27 @@ def _inv_row(inv: dict, index: int) -> rx.Component:
         rx.table.row(
             rx.table.cell(rx.text(inv["date"], font_size="11px"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text(inv["entity_name"], font_size="11px", font_weight="500"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["document_number"], font_size="11px", color="#6B7280"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["sr_number"], font_size="11px", font_weight="600", font_family="'JetBrains Mono', monospace", color="#30A46C"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["customer_name"], font_size="11px", color="#6B7280"), on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["narration"], font_size="11px", color="#6B7280", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["document_number"], font_size="11px", color="#5C6475"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["sr_number"], font_size="11px", font_weight="600", font_family="'JetBrains Mono', monospace", color="#059669"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["customer_name"], font_size="11px", color="#5C6475"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["narration"], font_size="11px", color="#5C6475", max_width="140px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text(inv["period"], font_size="11px"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["ded_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace"), text_align="right", on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["terms"], font_size="11px", color="#6B7280"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["terms"], font_size="11px", color="#5C6475"), on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["gross_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right", on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["cgst_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace"), text_align="right", on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["sgst_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace"), text_align="right", on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["igst_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace"), text_align="right", on_click=click, cursor="pointer"),
             rx.table.cell(rx.text("\u20b9 ", inv["tds_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace"), text_align="right", on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text("\u20b9 ", inv["net_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4F6EF7"), text_align="right", on_click=click, cursor="pointer"),
-            rx.table.cell(rx.cond(is_draft, rx.badge("Yes", color_scheme="yellow", size="1"), rx.text("No", font_size="11px", color="#9CA3AF")), text_align="center", on_click=click, cursor="pointer"),
-            rx.table.cell(rx.cond(is_void, rx.badge("VOID", color_scheme="red", size="1"), rx.text("\u2014", color="#D1D5DB")), text_align="center", on_click=click, cursor="pointer"),
-            rx.table.cell(rx.text(inv["void_date"], font_size="11px", color="#6B7280"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text("\u20b9 ", inv["net_fmt"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4361EE"), text_align="right", on_click=click, cursor="pointer"),
+            rx.table.cell(rx.cond(is_draft, rx.badge("Yes", color_scheme="yellow", size="1"), rx.text("No", font_size="11px", color="#94A3B8")), text_align="center", on_click=click, cursor="pointer"),
+            rx.table.cell(rx.cond(is_void, rx.badge("VOID", color_scheme="red", size="1"), rx.text("\u2014", color="#CBD5E1")), text_align="center", on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["void_date"], font_size="11px", color="#5C6475"), on_click=click, cursor="pointer"),
             # GLs
-            rx.table.cell(rx.text(inv["first_gl_name"], font_size="11px", color="#6B7280", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
+            rx.table.cell(rx.text(inv["first_gl_name"], font_size="11px", color="#5C6475", max_width="120px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap"), on_click=click, cursor="pointer"),
             # Linked
             rx.table.cell(
-                rx.cond(inv["has_links"] == "yes", rx.badge(inv["linked_count"], " linked", color_scheme="yellow", size="1"), rx.text("\u2014", color="#D1D5DB")),
+                rx.cond(inv["has_links"] == "yes", rx.badge(inv["linked_count"], " linked", color_scheme="yellow", size="1"), rx.text("\u2014", color="#CBD5E1")),
                 text_align="center", on_click=click, cursor="pointer",
             ),
             rx.table.cell(rx.hstack(
@@ -527,7 +527,7 @@ def _inv_row(inv: dict, index: int) -> rx.Component:
                 spacing="1",
             )),
             bg=rx.cond(is_active, "#E9F9EF", "white"),
-            _hover={"bg": rx.cond(is_active, "#E9F9EF", "#F7F8FA")},
+            _hover={"bg": rx.cond(is_active, "#E9F9EF", "#F8FAFC")},
         ),
         # ── Inline detail row ──
         rx.cond(
@@ -537,8 +537,8 @@ def _inv_row(inv: dict, index: int) -> rx.Component:
                     rx.box(
                         rx.hstack(
                             rx.hstack(
-                                rx.text("LINE ITEMS \u2014 ", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                                rx.text(inv["sr_number"], font_size="11px", font_weight="700", color="#30A46C", font_family="'JetBrains Mono', monospace"),
+                                rx.text("LINE ITEMS \u2014 ", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                                rx.text(inv["sr_number"], font_size="11px", font_weight="700", color="#059669", font_family="'JetBrains Mono', monospace"),
                                 spacing="1",
                             ),
                             rx.button(rx.icon("x", size=14), on_click=InvListState.close_view, variant="ghost", size="1"),
@@ -561,7 +561,7 @@ def _inv_row(inv: dict, index: int) -> rx.Component:
                         ),
                         padding="12px 20px",
                     ),
-                    col_span=22, bg="#F5FBF7", border_top="2px solid #30A46C",
+                    col_span=22, bg="#F5FBF7", border_top="2px solid #059669",
                 ),
             ),
             rx.fragment(),
@@ -575,25 +575,25 @@ def _filter_modal() -> rx.Component:
             rx.alert_dialog.title(InvListState.filter_modal_title),
             rx.alert_dialog.description(rx.box(
                 rx.cond(InvListState.show_range_inputs, rx.box(
-                    rx.text("RANGE", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("RANGE", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.hstack(
                         rx.input(value=InvListState.filter_modal_range_from, on_change=InvListState.set_filter_modal_range_from, placeholder=InvListState.range_label_from, size="2", flex="1"),
-                        rx.text("to", font_size="12px", color="#9CA3AF"),
+                        rx.text("to", font_size="12px", color="#94A3B8"),
                         rx.input(value=InvListState.filter_modal_range_to, on_change=InvListState.set_filter_modal_range_to, placeholder=InvListState.range_label_to, size="2", flex="1"),
                         spacing="2", align="center",
                     ),
-                    margin_bottom="12px", padding_bottom="12px", border_bottom="1px solid #E5E7EB",
+                    margin_bottom="12px", padding_bottom="12px", border_bottom="1px solid #E9ECF2",
                 ), rx.fragment()),
-                rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                 rx.input(value=InvListState.filter_modal_search, on_change=InvListState.set_filter_modal_search, placeholder="Search values...", size="2", margin_bottom="8px", width="100%"),
                 rx.hstack(
                     rx.button("Select All", on_click=InvListState.select_all_filter_items, variant="ghost", size="1", color_scheme="green"),
                     rx.button("Clear", on_click=InvListState.clear_all_filter_items, variant="ghost", size="1"),
                     rx.spacer(),
-                    rx.text(InvListState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                    rx.text(InvListState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                     spacing="2", margin_bottom="4px",
                 ),
-                rx.box(rx.foreach(InvListState.filter_modal_items, _filter_item_row), max_height="260px", overflow_y="auto", border="1px solid #E5E7EB", border_radius="6px", padding="4px"),
+                rx.box(rx.foreach(InvListState.filter_modal_items, _filter_item_row), max_height="260px", overflow_y="auto", border="1px solid #E9ECF2", border_radius="6px", padding="4px"),
             )),
             rx.hstack(
                 rx.button("Clear Filter", on_click=InvListState.clear_column_filter, variant="ghost", color_scheme="red", size="2"),
@@ -614,12 +614,12 @@ def inv_list_page() -> rx.Component:
         # Top bar
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("SI", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #30A46C, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.heading("Sales Invoices", size="4"), rx.text(InvListState.result_count, " invoices", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.text("SI", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #059669, #4361EE)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.heading("Sales Invoices", size="4"), rx.text(InvListState.result_count, " invoices", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
             rx.link(rx.button("+ New Invoice", color_scheme="green", size="2"), href="/invoice/add"),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", flex_shrink="0",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", flex_shrink="0",
         ),
 
         # Toast
@@ -628,7 +628,7 @@ def inv_list_page() -> rx.Component:
             rx.text(InvListState.toast_message, font_size="13px", font_weight="500", color="#166534"),
             rx.spacer(),
             rx.icon_button(rx.icon("x", size=14), on_click=InvListState.dismiss_toast, variant="ghost", size="1"),
-            padding="8px 32px", bg="#F0FDF4", border_bottom="1px solid #BBF7D0", align="center", flex_shrink="0",
+            padding="8px 32px", bg="#ECFDF5", border_bottom="1px solid #A7F3D0", align="center", flex_shrink="0",
         ), rx.fragment()),
 
         # Search bar
@@ -667,13 +667,13 @@ def inv_list_page() -> rx.Component:
                 rx.table.body(rx.foreach(InvListState.filtered_list, lambda inv, idx: _inv_row(inv, idx))),
                 width="100%",
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB",
-            box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE",
+            box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
             overflow_x="auto", overflow_y="auto",
             flex="1", min_height="0", margin="0 28px 16px",
         ),
 
         _filter_modal(),
         direction="column", height="100vh", max_height="100vh", overflow="hidden",
-        bg="#F7F8FA", on_mount=InvListState.load_data,
+        bg="#F4F6F9", on_mount=InvListState.load_data,
     ))

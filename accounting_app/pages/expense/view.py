@@ -384,12 +384,12 @@ class ExpViewState(rx.State):
 
 # ── Render helpers ──
 
-ACCENT = "#E5484D"
+ACCENT = "#DC2626"
 
 
 def _field(label: str, value) -> rx.Component:
     return rx.box(
-        rx.text(label, font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+        rx.text(label, font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
         rx.text(value, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
         flex="1",
     )
@@ -398,7 +398,7 @@ def _field(label: str, value) -> rx.Component:
 def _view_line_row(line: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(
-            rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"),
+            rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"),
             text_align="center",
         ),
         rx.table.cell(rx.text(line["gl_name"], font_size="13px", font_weight="500")),
@@ -427,7 +427,7 @@ def _ded_detail_row(d: dict, index: int) -> rx.Component:
         rx.table.cell(rx.text("\u20b9 ", d["amount_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
         rx.table.cell(
             rx.cond(d["is_negative"] == "yes",
-                rx.text("Debit", font_size="11px", color="#E5484D"),
+                rx.text("Debit", font_size="11px", color="#DC2626"),
                 rx.text("Credit", font_size="11px", color="#059669"),
             ),
             width="80px",
@@ -438,16 +438,16 @@ def _ded_detail_row(d: dict, index: int) -> rx.Component:
 def _gl_impact_row(row: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(
-            rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"),
+            rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"),
             text_align="center",
         ),
         rx.table.cell(rx.text(row["gl_name"], font_size="13px", font_weight="500")),
-        rx.table.cell(rx.text(row["name"], font_size="13px", color="#6B7280")),
+        rx.table.cell(rx.text(row["name"], font_size="13px", color="#5C6475")),
         rx.table.cell(
             rx.cond(
                 row["has_debit"] == "yes",
                 rx.text("\u20b9 ", row["debit_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"),
-                rx.text("\u2014", color="#D1D5DB"),
+                rx.text("\u2014", color="#CBD5E1"),
             ),
             text_align="right",
         ),
@@ -455,7 +455,7 @@ def _gl_impact_row(row: dict, index: int) -> rx.Component:
             rx.cond(
                 row["has_credit"] == "yes",
                 rx.text("\u20b9 ", row["credit_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"),
-                rx.text("\u2014", color="#D1D5DB"),
+                rx.text("\u2014", color="#CBD5E1"),
             ),
             text_align="right",
         ),
@@ -464,7 +464,7 @@ def _gl_impact_row(row: dict, index: int) -> rx.Component:
 
 def _cc_row(alloc: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(alloc["name"], font_size="13px", font_weight="500")),
         rx.table.cell(rx.text(alloc["pct"], "%", font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
     )
@@ -472,12 +472,12 @@ def _cc_row(alloc: dict, index: int) -> rx.Component:
 
 def _linked_txn_row(t: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(t["sr_number"], font_size="13px", font_weight="500", font_family="'JetBrains Mono', monospace")),
         rx.table.cell(rx.badge(t["txn_type"], color_scheme="blue", size="1", variant="soft")),
         rx.table.cell(rx.text(t["date"], font_size="13px")),
         rx.table.cell(rx.text("\u20b9 ", t["amount_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
-        rx.table.cell(rx.text(t["name"], font_size="13px", color="#6B7280")),
+        rx.table.cell(rx.text(t["name"], font_size="13px", color="#5C6475")),
     )
 
 
@@ -490,7 +490,7 @@ def exp_view_page() -> rx.Component:
                 rx.box(
                     rx.text("EB", font_weight="700", font_size="11px", color="white"),
                     width="38px", height="34px", border_radius="8px",
-                    bg=rx.cond(ExpViewState.void_active, "#E5484D", "linear-gradient(135deg, #E5484D, #F76B15)"),
+                    bg=rx.cond(ExpViewState.void_active, "#DC2626", "linear-gradient(135deg, #DC2626, #F76B15)"),
                     display="flex", align_items="center", justify_content="center",
                 ),
                 rx.box(
@@ -500,7 +500,7 @@ def exp_view_page() -> rx.Component:
                         rx.cond(ExpViewState.draft_active, rx.badge("DRAFT", color_scheme="yellow", size="2"), rx.fragment()),
                         spacing="2",
                     ),
-                    rx.text(ExpViewState.sr_number, font_size="11px", color="#9CA3AF", font_family="'JetBrains Mono', monospace"),
+                    rx.text(ExpViewState.sr_number, font_size="11px", color="#94A3B8", font_family="'JetBrains Mono', monospace"),
                 ),
                 spacing="3",
             ),
@@ -510,7 +510,7 @@ def exp_view_page() -> rx.Component:
                 spacing="2",
             ),
             justify="between", padding="12px 32px", bg="white",
-            border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
 
         rx.cond(
@@ -525,7 +525,7 @@ def exp_view_page() -> rx.Component:
         rx.box(
             # ── Header section ──
             rx.box(
-                rx.text("EXPENSE BILL HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("EXPENSE BILL HEADER", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
                 # Row 1: Date, Entity, Vendor, Period
                 rx.hstack(
                     _field("Date", ExpViewState.exp_date),
@@ -537,7 +537,7 @@ def exp_view_page() -> rx.Component:
                 # Row 2: Narration
                 rx.hstack(
                     rx.box(
-                        rx.text("Narration", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Narration", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.text(ExpViewState.narration, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
                         flex="2",
                     ),
@@ -547,11 +547,11 @@ def exp_view_page() -> rx.Component:
                 rx.hstack(
                     _field("Bill Number", ExpViewState.document_number),
                     rx.box(
-                        rx.text("Document Link", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Document Link", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.cond(
                             ExpViewState.has_doc_link,
                             rx.link(rx.text(ExpViewState.document_link, font_size="14px", font_weight="500", color=ACCENT, text_decoration="underline", margin_top="4px"), href=ExpViewState.document_link, is_external=True),
-                            rx.text("\u2014", font_size="14px", color="#D1D5DB", margin_top="4px"),
+                            rx.text("\u2014", font_size="14px", color="#CBD5E1", margin_top="4px"),
                         ),
                         flex="1",
                     ),
@@ -563,7 +563,7 @@ def exp_view_page() -> rx.Component:
                     _field("Currency", ExpViewState.currency),
                     _field("Exchange Rate", ExpViewState.exchange_display),
                     rx.box(
-                        rx.text("GST Rates", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("GST Rates", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.hstack(
                             rx.cond(
                                 ExpViewState.cgst_rate != "",
@@ -586,7 +586,7 @@ def exp_view_page() -> rx.Component:
                     ),
                     _field("TDS Section", ExpViewState.tds_section),
                     rx.box(
-                        rx.text("TCS", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("TCS", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.text(
                             rx.cond(
                                 ExpViewState.tcs_rate != "",
@@ -598,33 +598,33 @@ def exp_view_page() -> rx.Component:
                         flex="1",
                     ),
                     rx.box(
-                        rx.text("Cost Center", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Cost Center", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.text(ExpViewState.cc_summary, font_size="14px", font_weight="500", margin_top="4px"),
                         flex="1",
                     ),
                     spacing="4", width="100%", margin_top="12px",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # ── Void section (only if void) ──
             rx.cond(
                 ExpViewState.void_active,
                 rx.box(
-                    rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color="#E5484D", letter_spacing="0.08em", margin_bottom="16px"),
+                    rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color="#DC2626", letter_spacing="0.08em", margin_bottom="16px"),
                     rx.hstack(
                         _field("Void Status", "Yes"),
                         rx.box(
-                            rx.text("Void Comment", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                            rx.text("Void Comment", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                             rx.text(ExpViewState.void_comment, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
                             flex="1.5",
                         ),
                         _field("Void Date", ExpViewState.void_date),
                         spacing="4", width="100%",
                     ),
-                    bg="#FFF8F8", border_radius="10px", border="1px solid #FECDD3",
-                    padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                    bg="#FFF8F8", border_radius="12px", border="1px solid #FECDD3",
+                    padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
                 ),
                 rx.fragment(),
             ),
@@ -632,8 +632,8 @@ def exp_view_page() -> rx.Component:
             # ── Line items ──
             rx.box(
                 rx.hstack(
-                    rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                    padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                    rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                    padding="14px 24px", border_bottom="1px solid #E1E5EE",
                 ),
                 rx.box(
                     rx.table.root(
@@ -673,7 +673,7 @@ def exp_view_page() -> rx.Component:
                     rx.cond(
                         ExpViewState.has_deductions,
                         rx.box(
-                            rx.text("Ded: \u20b9 ", ExpViewState.total_ded_fmt, font_weight="600", font_size="12px", font_family="'JetBrains Mono', monospace", color="#E5484D"),
+                            rx.text("Ded: \u20b9 ", ExpViewState.total_ded_fmt, font_weight="600", font_size="12px", font_family="'JetBrains Mono', monospace", color="#DC2626"),
                             text_align="right", min_width="100px",
                         ),
                         rx.fragment(),
@@ -682,16 +682,16 @@ def exp_view_page() -> rx.Component:
                         rx.text("Net: \u20b9 ", ExpViewState.total_net_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace", color=ACCENT),
                         text_align="right", min_width="140px",
                     ),
-                    padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA",
+                    padding="12px 24px", border_top="2px solid #E1E5EE", bg="#F8FAFC",
                 ),
                 # Net amount in words
                 rx.hstack(
                     rx.spacer(),
-                    rx.text(ExpViewState.net_amount_words, font_size="12px", color="#6B7280", font_style="italic"),
-                    padding="8px 24px", border_top="1px solid #E2E5EB",
+                    rx.text(ExpViewState.net_amount_words, font_size="12px", color="#5C6475", font_style="italic"),
+                    padding="8px 24px", border_top="1px solid #E1E5EE",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
             ),
 
             # ── Other Deductions (only if present) ──
@@ -699,8 +699,8 @@ def exp_view_page() -> rx.Component:
                 ExpViewState.has_deductions,
                 rx.box(
                     rx.hstack(
-                        rx.text("OTHER DEDUCTIONS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                        padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                        rx.text("OTHER DEDUCTIONS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                        padding="14px 24px", border_bottom="1px solid #E1E5EE",
                     ),
                     rx.box(
                         rx.table.root(
@@ -719,11 +719,11 @@ def exp_view_page() -> rx.Component:
                     rx.hstack(
                         rx.text("Total Deductions:", font_weight="700", font_size="13px"),
                         rx.spacer(),
-                        rx.text("\u20b9 ", ExpViewState.total_ded_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#E5484D"),
-                        padding="12px 24px", border_top="1px solid #E2E5EB", bg="#F7F8FA",
+                        rx.text("\u20b9 ", ExpViewState.total_ded_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#DC2626"),
+                        padding="12px 24px", border_top="1px solid #E1E5EE", bg="#F8FAFC",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                    box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
                 ),
                 rx.fragment(),
             ),
@@ -731,7 +731,7 @@ def exp_view_page() -> rx.Component:
             # ── GL Impact (toggle) ──
             rx.box(
                 rx.hstack(
-                    rx.text("GL IMPACT", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
+                    rx.text("GL IMPACT", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
                     rx.spacer(),
                     rx.button(
                         rx.cond(ExpViewState.show_gl_impact, "Hide GL Entries", "Show GL Entries"),
@@ -740,7 +740,7 @@ def exp_view_page() -> rx.Component:
                         size="1",
                         color=ACCENT,
                     ),
-                    padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                    padding="14px 24px", border_bottom="1px solid #E1E5EE",
                 ),
                 rx.cond(
                     ExpViewState.show_gl_impact,
@@ -774,7 +774,7 @@ def exp_view_page() -> rx.Component:
                                 rx.text("Credit: \u20b9 ", ExpViewState.gl_total_credit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"),
                                 text_align="right", min_width="160px",
                             ),
-                            padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA",
+                            padding="12px 24px", border_top="2px solid #E1E5EE", bg="#F8FAFC",
                         ),
                         rx.hstack(
                             rx.cond(
@@ -782,13 +782,13 @@ def exp_view_page() -> rx.Component:
                                 rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"),
                                 rx.badge("Unbalanced", color_scheme="red", size="2"),
                             ),
-                            padding="8px 24px", border_top="1px solid #E2E5EB",
+                            padding="8px 24px", border_top="1px solid #E1E5EE",
                         ),
                     ),
                     rx.fragment(),
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
             ),
 
             # ── Cost Center details (only if present) ──
@@ -796,8 +796,8 @@ def exp_view_page() -> rx.Component:
                 ExpViewState.has_cc,
                 rx.box(
                     rx.hstack(
-                        rx.text("COST CENTER ALLOCATION", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                        padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                        rx.text("COST CENTER ALLOCATION", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                        padding="14px 24px", border_bottom="1px solid #E1E5EE",
                     ),
                     rx.box(
                         rx.table.root(
@@ -815,8 +815,8 @@ def exp_view_page() -> rx.Component:
                         ),
                         padding="0 24px 16px",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                    box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
                 ),
                 rx.fragment(),
             ),
@@ -826,8 +826,8 @@ def exp_view_page() -> rx.Component:
                 ExpViewState.has_linked_txns,
                 rx.box(
                     rx.hstack(
-                        rx.text("LINKED TRANSACTIONS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                        padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                        rx.text("LINKED TRANSACTIONS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                        padding="14px 24px", border_bottom="1px solid #E1E5EE",
                     ),
                     rx.box(
                         rx.table.root(
@@ -848,8 +848,8 @@ def exp_view_page() -> rx.Component:
                         ),
                         padding="0 24px 16px",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                    box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
                 ),
                 rx.fragment(),
             ),
@@ -866,5 +866,5 @@ def exp_view_page() -> rx.Component:
             max_width="1200px", margin="0 auto", padding="24px 28px 60px",
         ),
 
-        min_height="100vh", bg="#F7F8FA", on_mount=ExpViewState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=ExpViewState.load_data,
     ))

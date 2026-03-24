@@ -194,7 +194,7 @@ def _upload_row(r: dict, index: int) -> rx.Component:
         rx.table.cell(rx.cond(is_pending, rx.checkbox(checked=r["selected"] == "yes", on_change=lambda v: BankUploadState.toggle_select(r["id"])), rx.fragment()), text_align="center", width="40px"),
         rx.table.cell(rx.text(r["txn_ref"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="500")),
         rx.table.cell(rx.text(r["date"], font_size="11px", font_family="'JetBrains Mono', monospace")),
-        rx.table.cell(rx.text(r["narration"], font_size="11px", color="#6B7280", max_width="250px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
+        rx.table.cell(rx.text(r["narration"], font_size="11px", color="#5C6475", max_width="250px", overflow="hidden", text_overflow="ellipsis", white_space="nowrap")),
         rx.table.cell(rx.text("₹ ", r["amount"], font_size="11px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right"),
         rx.table.cell(
             rx.cond(is_pending, rx.button("Send", on_click=BankUploadState.send_row(r["id"]), size="1", variant="outline", color_scheme="blue"),
@@ -209,27 +209,27 @@ def _upload_row(r: dict, index: int) -> rx.Component:
 def bank_upload_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
-            rx.hstack(rx.box(rx.text("BS", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4F6EF7, #30A46C)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Upload Bank Statement", size="4"), rx.text(BankUploadState.pending_count, " pending · ", BankUploadState.sent_count, " sent · ", BankUploadState.excluded_count, " excluded", font_size="11px", color="#9CA3AF")), spacing="3"),
+            rx.hstack(rx.box(rx.text("BS", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #4361EE, #059669)", display="flex", align_items="center", justify_content="center"), rx.box(rx.heading("Upload Bank Statement", size="4"), rx.text(BankUploadState.pending_count, " pending · ", BankUploadState.sent_count, " sent · ", BankUploadState.excluded_count, " excluded", font_size="11px", color="#94A3B8")), spacing="3"),
             rx.cond(BankUploadState.message != "", rx.badge(BankUploadState.message, color_scheme="blue", size="2"), rx.fragment()),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(
             # Entity + Bank selection + Upload
             rx.box(
                 rx.hstack(
-                    rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(BankUploadState.entity_name_list, value=BankUploadState.entity_name, placeholder="Select entity...", on_change=BankUploadState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Bank GL *", font_size="11px", font_weight="600", color="#6B7280"), rx.select(BankUploadState.bank_gl_list, value=BankUploadState.bank_gl_name, placeholder="Select bank GL...", on_change=BankUploadState.set_bank_gl_name, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Upload CSV", font_size="11px", font_weight="600", color="#6B7280"), rx.upload(rx.button("Choose File", size="2", variant="outline", margin_top="4px"), id="csv_upload", accept={".csv": ["text/csv"]}, max_files=1, on_drop=BankUploadState.handle_csv_upload(rx.upload_files(upload_id="csv_upload"))), flex="1"),
-                    rx.box(rx.text("Or", font_size="11px", font_weight="600", color="#6B7280"), rx.button("Load Sample", on_click=BankUploadState.load_sample, size="2", variant="outline", color_scheme="violet", margin_top="4px"), flex="0.5"),
+                    rx.box(rx.text("Entity *", font_size="11px", font_weight="600", color="#5C6475"), rx.select(BankUploadState.entity_name_list, value=BankUploadState.entity_name, placeholder="Select entity...", on_change=BankUploadState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Bank GL *", font_size="11px", font_weight="600", color="#5C6475"), rx.select(BankUploadState.bank_gl_list, value=BankUploadState.bank_gl_name, placeholder="Select bank GL...", on_change=BankUploadState.set_bank_gl_name, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Upload CSV", font_size="11px", font_weight="600", color="#5C6475"), rx.upload(rx.button("Choose File", size="2", variant="outline", margin_top="4px"), id="csv_upload", accept={".csv": ["text/csv"]}, max_files=1, on_drop=BankUploadState.handle_csv_upload(rx.upload_files(upload_id="csv_upload"))), flex="1"),
+                    rx.box(rx.text("Or", font_size="11px", font_weight="600", color="#5C6475"), rx.button("Load Sample", on_click=BankUploadState.load_sample, size="2", variant="outline", color_scheme="violet", margin_top="4px"), flex="0.5"),
                     spacing="4", width="100%",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="16px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="16px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="16px",
             ),
             # Bulk actions
             rx.cond(
                 BankUploadState.selected_count > 0,
                 rx.hstack(
-                    rx.text(BankUploadState.selected_count, " selected", font_size="12px", color="#6B7280"),
+                    rx.text(BankUploadState.selected_count, " selected", font_size="12px", color="#5C6475"),
                     rx.button("Send to Clear", on_click=BankUploadState.bulk_send, size="2", color_scheme="green"),
                     rx.button("Exclude", on_click=BankUploadState.bulk_exclude, size="2", color_scheme="red", variant="outline"),
                     spacing="3", margin_bottom="12px",
@@ -251,9 +251,9 @@ def bank_upload_page() -> rx.Component:
                     rx.table.body(rx.foreach(BankUploadState.rows, lambda r, idx: _upload_row(r, idx))),
                     width="100%",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", overflow_x="auto",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", overflow_x="auto",
             ),
             padding="24px 28px 60px",
         ),
-        min_height="100vh", bg="#F7F8FA", on_mount=BankUploadState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=BankUploadState.load_data,
     ))

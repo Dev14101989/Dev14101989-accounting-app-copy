@@ -187,46 +187,46 @@ class ICJEViewState(rx.State):
 
 def _field(label: str, value) -> rx.Component:
     return rx.box(
-        rx.text(label, font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+        rx.text(label, font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
         rx.text(value, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
         flex="1",
     )
 
 def _view_line_row(line: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
-        rx.table.cell(rx.text(line["subsidiary_name"], font_size="13px", font_weight="500", color="#6E56CF")),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(line["subsidiary_name"], font_size="13px", font_weight="500", color="#7C3AED")),
         rx.table.cell(rx.text(line["gl_name"], font_size="13px", font_weight="500")),
-        rx.table.cell(rx.text(line["name"], font_size="13px", color="#6B7280")),
+        rx.table.cell(rx.text(line["name"], font_size="13px", color="#5C6475")),
         rx.table.cell(
             rx.cond(line["has_debit"] == "yes",
                 rx.text("₹ ", line["debit_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"),
-                rx.text("—", color="#D1D5DB")),
+                rx.text("—", color="#CBD5E1")),
             text_align="right",
         ),
         rx.table.cell(
             rx.cond(line["has_credit"] == "yes",
                 rx.text("₹ ", line["credit_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"),
-                rx.text("—", color="#D1D5DB")),
+                rx.text("—", color="#CBD5E1")),
             text_align="right",
         ),
     )
 
 def _cc_row(alloc: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(alloc["name"], font_size="13px", font_weight="500")),
         rx.table.cell(rx.text(alloc["pct"], "%", font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
     )
 
 def _linked_txn_row(t: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(t["sr_number"], font_size="13px", font_weight="500", font_family="'JetBrains Mono', monospace")),
         rx.table.cell(rx.badge(t["txn_type"], color_scheme="violet", size="1", variant="soft")),
         rx.table.cell(rx.text(t["date"], font_size="13px")),
         rx.table.cell(rx.text("\u20b9 ", t["amount_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
-        rx.table.cell(rx.text(t["name"], font_size="13px", color="#6B7280")),
+        rx.table.cell(rx.text(t["name"], font_size="13px", color="#5C6475")),
     )
 
 
@@ -239,7 +239,7 @@ def icje_view_page() -> rx.Component:
                 rx.box(
                     rx.text("IC", font_weight="700", font_size="11px", color="white"),
                     width="38px", height="34px", border_radius="8px",
-                    bg=rx.cond(ICJEViewState.void_active, "#E5484D", "linear-gradient(135deg, #6E56CF, #9E77ED)"),
+                    bg=rx.cond(ICJEViewState.void_active, "#DC2626", "linear-gradient(135deg, #7C3AED, #9E77ED)"),
                     display="flex", align_items="center", justify_content="center",
                 ),
                 rx.box(
@@ -249,7 +249,7 @@ def icje_view_page() -> rx.Component:
                         rx.cond(ICJEViewState.draft_active, rx.badge("DRAFT", color_scheme="yellow", size="2"), rx.fragment()),
                         spacing="2",
                     ),
-                    rx.text(ICJEViewState.sr_number, font_size="11px", color="#9CA3AF", font_family="'JetBrains Mono', monospace"),
+                    rx.text(ICJEViewState.sr_number, font_size="11px", color="#94A3B8", font_family="'JetBrains Mono', monospace"),
                 ),
                 spacing="3",
             ),
@@ -259,7 +259,7 @@ def icje_view_page() -> rx.Component:
                 spacing="2",
             ),
             justify="between", padding="12px 32px", bg="white",
-            border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
 
         rx.cond(
@@ -271,13 +271,13 @@ def icje_view_page() -> rx.Component:
         rx.box(
             # Header
             rx.box(
-                rx.text("ICJE HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("ICJE HEADER", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
                     _field("Date", ICJEViewState.je_date),
                     _field("Entity", ICJEViewState.entity_name),
                     _field("Period", ICJEViewState.period),
                     rx.box(
-                        rx.text("Narration", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Narration", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.text(ICJEViewState.narration, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
                         flex="1.5",
                     ),
@@ -286,43 +286,43 @@ def icje_view_page() -> rx.Component:
                 rx.hstack(
                     _field("Document Number", ICJEViewState.document_number),
                     rx.box(
-                        rx.text("Document Link", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Document Link", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.cond(
                             ICJEViewState.has_doc_link,
-                            rx.link(rx.text(ICJEViewState.document_link, font_size="14px", font_weight="500", color="#6E56CF", text_decoration="underline", margin_top="4px"), href=ICJEViewState.document_link, is_external=True),
-                            rx.text("—", font_size="14px", color="#D1D5DB", margin_top="4px"),
+                            rx.link(rx.text(ICJEViewState.document_link, font_size="14px", font_weight="500", color="#7C3AED", text_decoration="underline", margin_top="4px"), href=ICJEViewState.document_link, is_external=True),
+                            rx.text("—", font_size="14px", color="#CBD5E1", margin_top="4px"),
                         ),
                         flex="1",
                     ),
                     rx.box(
-                        rx.text("Cost Center", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                        rx.text("Cost Center", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                         rx.text(ICJEViewState.cc_summary, font_size="14px", font_weight="500", margin_top="4px"),
                         flex="1",
                     ),
                     rx.box(flex="1.5"),
                     spacing="4", width="100%", margin_top="12px",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # Void section
             rx.cond(
                 ICJEViewState.void_active,
                 rx.box(
-                    rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color="#E5484D", letter_spacing="0.08em", margin_bottom="16px"),
+                    rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color="#DC2626", letter_spacing="0.08em", margin_bottom="16px"),
                     rx.hstack(
                         _field("Void Status", "Yes"),
                         rx.box(
-                            rx.text("Void Comment", font_size="11px", font_weight="600", color="#9CA3AF", text_transform="uppercase"),
+                            rx.text("Void Comment", font_size="11px", font_weight="600", color="#94A3B8", text_transform="uppercase"),
                             rx.text(ICJEViewState.void_comment, font_size="14px", font_weight="500", margin_top="4px", min_height="20px"),
                             flex="1.5",
                         ),
                         _field("Void Date", ICJEViewState.void_date),
                         spacing="4", width="100%",
                     ),
-                    bg="#FFF8F8", border_radius="10px", border="1px solid #FECDD3",
-                    padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                    bg="#FFF8F8", border_radius="12px", border="1px solid #FECDD3",
+                    padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
                 ),
                 rx.fragment(),
             ),
@@ -330,8 +330,8 @@ def icje_view_page() -> rx.Component:
             # Line items (with Subsidiary column)
             rx.box(
                 rx.hstack(
-                    rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
-                    padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                    rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"),
+                    padding="14px 24px", border_bottom="1px solid #E1E5EE",
                 ),
                 rx.box(
                     rx.table.root(
@@ -353,23 +353,23 @@ def icje_view_page() -> rx.Component:
                     rx.spacer(),
                     rx.box(rx.text("Debit: ₹ ", ICJEViewState.total_debit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"),
                     rx.box(rx.text("Credit: ₹ ", ICJEViewState.total_credit_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace"), text_align="right", min_width="160px"),
-                    padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA",
+                    padding="12px 24px", border_top="2px solid #E1E5EE", bg="#F8FAFC",
                 ),
                 rx.hstack(
                     rx.cond(ICJEViewState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(ICJEViewState.balance_diff, color_scheme="red", size="2")),
                     rx.spacer(),
-                    rx.text(ICJEViewState.amount_words, font_size="12px", color="#6B7280", font_style="italic"),
-                    padding="8px 24px", border_top="1px solid #E2E5EB",
+                    rx.text(ICJEViewState.amount_words, font_size="12px", color="#5C6475", font_style="italic"),
+                    padding="8px 24px", border_top="1px solid #E1E5EE",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
             ),
 
             # Cost center
             rx.cond(
                 ICJEViewState.has_cc,
                 rx.box(
-                    rx.hstack(rx.text("COST CENTER ALLOCATION", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), padding="14px 24px", border_bottom="1px solid #E2E5EB"),
+                    rx.hstack(rx.text("COST CENTER ALLOCATION", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), padding="14px 24px", border_bottom="1px solid #E1E5EE"),
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
@@ -382,8 +382,8 @@ def icje_view_page() -> rx.Component:
                         ),
                         padding="0 24px 16px",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                    box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
                 ),
                 rx.fragment(),
             ),
@@ -392,7 +392,7 @@ def icje_view_page() -> rx.Component:
             rx.cond(
                 ICJEViewState.has_linked_txns,
                 rx.box(
-                    rx.hstack(rx.text("LINKED TRANSACTIONS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), padding="14px 24px", border_bottom="1px solid #E2E5EB"),
+                    rx.hstack(rx.text("LINKED TRANSACTIONS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), padding="14px 24px", border_bottom="1px solid #E1E5EE"),
                     rx.box(
                         rx.table.root(
                             rx.table.header(rx.table.row(
@@ -408,8 +408,8 @@ def icje_view_page() -> rx.Component:
                         ),
                         padding="0 24px 16px",
                     ),
-                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
-                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                    bg="white", border_radius="12px", border="1px solid #E1E5EE",
+                    box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
                 ),
                 rx.fragment(),
             ),
@@ -426,5 +426,5 @@ def icje_view_page() -> rx.Component:
             max_width="1200px", margin="0 auto", padding="24px 28px 60px",
         ),
 
-        min_height="100vh", bg="#F7F8FA", on_mount=ICJEViewState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=ICJEViewState.load_data,
     ))

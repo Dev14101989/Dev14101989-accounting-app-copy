@@ -75,17 +75,17 @@ def gl_type_map_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("GTM", font_weight="700", font_size="9px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #6E56CF, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.text("GTM", font_weight="700", font_size="9px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #7C3AED, #4361EE)", display="flex", align_items="center", justify_content="center"),
                 rx.box(
                     rx.heading("GL Type Display Name Map", size="4"),
-                    rx.text("Set display names for GL Type 1–4 columns", font_size="11px", color="#9CA3AF"),
+                    rx.text("Set display names for GL Type 1–4 columns", font_size="11px", color="#94A3B8"),
                 ),
                 spacing="3",
             ),
-            padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(rx.box(
-            rx.text("Each row defines the display label for the corresponding GL Type column in Chart of Accounts and other pages.", font_size="13px", color="#6B7280", margin_bottom="16px"),
+            rx.text("Each row defines the display label for the corresponding GL Type column in Chart of Accounts and other pages.", font_size="13px", color="#5C6475", margin_bottom="16px"),
             rx.table.root(
                 rx.table.header(rx.table.row(
                     rx.table.column_header_cell("Column", width="120px", text_align="center"),
@@ -94,7 +94,7 @@ def gl_type_map_page() -> rx.Component:
                 )),
                 rx.table.body(rx.foreach(GLTypeMapState.items, lambda item, idx: _map_row(item, idx))),
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px", box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
         ), max_width="700px", margin="0 auto", padding="24px"),
-        min_height="100vh", bg="#F7F8FA", on_mount=GLTypeMapState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=GLTypeMapState.load_data,
     ))

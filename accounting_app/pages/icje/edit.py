@@ -295,7 +295,7 @@ class ICJEEditState(rx.State):
 # Render
 def _edit_line_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center", width="40px"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center", width="40px"),
         rx.table.cell(rx.select(ICJEEditState.entity_name_list, value=item["subsidiary_name"], placeholder="Select subsidiary...", on_change=lambda v: ICJEEditState.update_line_subsidiary(item["id"], v), size="2", width="100%"), min_width="180px"),
         rx.table.cell(rx.select(ICJEEditState.gl_name_list, value=item["gl_name"], placeholder="Select GL...", on_change=lambda v: ICJEEditState.update_line_gl(item["id"], v), size="2", width="100%"), min_width="180px"),
         rx.table.cell(rx.input(value=item["name"], placeholder="Party name...", on_change=lambda v: ICJEEditState.update_line_name(item["id"], v), size="2"), min_width="140px"),
@@ -318,55 +318,55 @@ def icje_edit_page() -> rx.Component:
         rx.hstack(
             rx.hstack(
                 rx.link(rx.icon_button(rx.icon("arrow-left", size=16), variant="ghost", size="1"), href="/icje/list"),
-                rx.box(rx.text("IC", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg=rx.cond(ICJEEditState.void_active, "#E5484D", "linear-gradient(135deg, #6E56CF, #9E77ED)"), display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.text("IC", font_weight="700", font_size="11px", color="white"), width="38px", height="34px", border_radius="8px", bg=rx.cond(ICJEEditState.void_active, "#DC2626", "linear-gradient(135deg, #7C3AED, #9E77ED)"), display="flex", align_items="center", justify_content="center"),
                 rx.box(
                     rx.hstack(rx.heading("Edit Inter-Company JE", size="4"), rx.cond(ICJEEditState.void_active, rx.badge("VOID", color_scheme="red", size="2"), rx.fragment()), spacing="2"),
-                    rx.text(ICJEEditState.sr_number, font_size="11px", color="#9CA3AF", font_family="'JetBrains Mono', monospace"),
+                    rx.text(ICJEEditState.sr_number, font_size="11px", color="#94A3B8", font_family="'JetBrains Mono', monospace"),
                 ),
                 spacing="3",
             ),
             rx.cond(ICJEEditState.save_message != "", rx.badge(ICJEEditState.save_message, color_scheme=rx.cond(ICJEEditState.save_message.contains("Error"), "red", "green"), size="2"), rx.fragment()),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
 
         rx.box(
             # Header
             rx.box(
-                rx.text("ICJE HEADER", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("ICJE HEADER", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("Date *", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.je_date, on_change=ICJEEditState.set_je_date, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(ICJEEditState.entity_name_list, value=ICJEEditState.entity_name, placeholder="Select entity...", on_change=ICJEEditState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.select(ICJEEditState.periods, value=ICJEEditState.period, placeholder="Select period...", on_change=ICJEEditState.set_period, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.narration, on_change=ICJEEditState.set_narration, size="2", margin_top="4px"), flex="1.5"),
+                    rx.box(rx.text("Date *", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.je_date, on_change=ICJEEditState.set_je_date, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.hstack(rx.text("Entity", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(ICJEEditState.entity_name_list, value=ICJEEditState.entity_name, placeholder="Select entity...", on_change=ICJEEditState.set_entity_name, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.hstack(rx.text("Period", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.select(ICJEEditState.periods, value=ICJEEditState.period, placeholder="Select period...", on_change=ICJEEditState.set_period, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Narration", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.narration, on_change=ICJEEditState.set_narration, size="2", margin_top="4px", width="100%"), flex="2"),
                     spacing="4", width="100%",
                 ),
                 rx.hstack(
-                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.document_number, on_change=ICJEEditState.set_document_number, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.document_link, on_change=ICJEEditState.set_document_link, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.text("Linked Transaction", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.linked_txn, on_change=ICJEEditState.set_linked_txn, size="2", margin_top="4px"), flex="1"),
-                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"), rx.button(ICJEEditState.cc_summary, on_click=ICJEEditState.open_cc_modal, variant=rx.cond(ICJEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(ICJEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"),
-                    spacing="4", width="100%", margin_top="12px",
+                    rx.box(rx.text("Document Number", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.document_number, on_change=ICJEEditState.set_document_number, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Document Link", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.document_link, on_change=ICJEEditState.set_document_link, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Linked Transaction", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.linked_txn, on_change=ICJEEditState.set_linked_txn, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.hstack(rx.text("Cost Center", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"), rx.button(ICJEEditState.cc_summary, on_click=ICJEEditState.open_cc_modal, variant=rx.cond(ICJEEditState.cc_is_valid, "solid", "outline"), color_scheme=rx.cond(ICJEEditState.cc_is_valid, "green", "gray"), size="2", margin_top="4px", width="100%"), flex="1"),
+                    spacing="4", width="100%", margin_top="16px",
                 ),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # Void
             rx.box(
-                rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color=rx.cond(ICJEEditState.void_active, "#E5484D", "#6B7280"), letter_spacing="0.08em", margin_bottom="16px"),
+                rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color=rx.cond(ICJEEditState.void_active, "#DC2626", "#5C6475"), letter_spacing="0.08em", margin_bottom="16px"),
                 rx.hstack(
-                    rx.box(rx.text("Is Void?", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.select(["No", "Yes"], value=ICJEEditState.is_void, on_change=ICJEEditState.set_is_void, size="2", margin_top="4px", width="100%"), flex="1"),
-                    rx.box(rx.text("Void Comment", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.void_comment, on_change=ICJEEditState.set_void_comment, placeholder=rx.cond(ICJEEditState.void_active, "Reason...", "N/A"), size="2", margin_top="4px", disabled=rx.cond(ICJEEditState.void_active, False, True)), flex="1.5"),
-                    rx.box(rx.text("Void Date", font_size="11px", font_weight="600", color="#6B7280", text_transform="uppercase"), rx.input(value=ICJEEditState.void_date, size="2", margin_top="4px", disabled=True, style={"font_family": "'JetBrains Mono', monospace"}), flex="1"),
+                    rx.box(rx.text("Is Void?", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.select(["No", "Yes"], value=ICJEEditState.is_void, on_change=ICJEEditState.set_is_void, size="2", margin_top="4px", width="100%"), flex="1"),
+                    rx.box(rx.text("Void Comment", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.void_comment, on_change=ICJEEditState.set_void_comment, placeholder=rx.cond(ICJEEditState.void_active, "Reason...", "N/A"), size="2", margin_top="4px", width="100%", disabled=rx.cond(ICJEEditState.void_active, False, True)), flex="2"),
+                    rx.box(rx.text("Void Date", font_size="11px", font_weight="600", color="#5C6475", text_transform="uppercase"), rx.input(value=ICJEEditState.void_date, size="2", margin_top="4px", width="100%", disabled=True, style={"font_family": "'JetBrains Mono', monospace"}), flex="1"),
                     spacing="4", width="100%",
                 ),
                 bg=rx.cond(ICJEEditState.void_active, "#FFF8F8", "white"),
-                border_radius="10px", border=rx.cond(ICJEEditState.void_active, "1px solid #FECDD3", "1px solid #E2E5EB"),
-                padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+                border_radius="12px", border=rx.cond(ICJEEditState.void_active, "1px solid #FECDD3", "1px solid #E1E5EE"),
+                padding="20px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px",
             ),
 
             # Lines
             rx.box(
-                rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=ICJEEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E2E5EB"),
+                rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#5C6475", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=ICJEEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E1E5EE"),
                 rx.box(
                     rx.table.root(
                         rx.table.header(rx.table.row(
@@ -383,9 +383,9 @@ def icje_edit_page() -> rx.Component:
                     ),
                     overflow_x="auto", padding="0 24px 16px",
                 ),
-                rx.hstack(rx.text("Total:", font_weight="700"), rx.spacer(), rx.box(rx.text("Debit: ₹ ", ICJEEditState.total_debit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(rx.text("Credit: ₹ ", ICJEEditState.total_credit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(width="40px"), padding="12px 24px", border_top="2px solid #E2E5EB", bg="#F7F8FA"),
-                rx.hstack(rx.cond(ICJEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(ICJEEditState.balance_diff, color_scheme="red", size="2")), rx.cond(ICJEEditState.unique_entity_count < 2, rx.badge(rx.icon("triangle-alert", size=12), " Min. 2 entities required", color_scheme="orange", size="2"), rx.fragment()), rx.spacer(), rx.text(ICJEEditState.amount_words, font_size="12px", color="#6B7280", font_style="italic"), padding="8px 24px", border_top="1px solid #E2E5EB"),
-                bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                rx.hstack(rx.text("Total:", font_weight="700"), rx.spacer(), rx.box(rx.text("Debit: ₹ ", ICJEEditState.total_debit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(rx.text("Credit: ₹ ", ICJEEditState.total_credit_fmt, font_weight="700", font_family="'JetBrains Mono', monospace"), min_width="160px", text_align="right"), rx.box(width="40px"), padding="12px 24px", border_top="2px solid #E1E5EE", bg="#F8FAFC"),
+                rx.hstack(rx.cond(ICJEEditState.is_balanced, rx.badge(rx.icon("check", size=12), " Balanced", color_scheme="green", size="2"), rx.badge(ICJEEditState.balance_diff, color_scheme="red", size="2")), rx.cond(ICJEEditState.unique_entity_count < 2, rx.badge(rx.icon("triangle-alert", size=12), " Min. 2 entities required", color_scheme="orange", size="2"), rx.fragment()), rx.spacer(), rx.text(ICJEEditState.amount_words, font_size="12px", color="#5C6475", font_style="italic"), padding="8px 24px", border_top="1px solid #E1E5EE"),
+                bg="white", border_radius="12px", border="1px solid #E1E5EE", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="20px", overflow="hidden",
             ),
 
             # Actions
@@ -409,7 +409,7 @@ def icje_edit_page() -> rx.Component:
                         rx.table.body(rx.foreach(ICJEEditState.cc_allocs, lambda a, i: _edit_cc_row(a, i))),
                         width="100%",
                     ),
-                    rx.hstack(rx.button("+ Add Row", on_click=ICJEEditState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", ICJEEditState.cc_total_pct, "%", font_weight="700", color=rx.cond(ICJEEditState.cc_is_valid, "#30A46C", "#E5484D"), font_family="'JetBrains Mono', monospace"), margin_top="12px"),
+                    rx.hstack(rx.button("+ Add Row", on_click=ICJEEditState.add_cc_row, variant="ghost", size="1", color_scheme="blue"), rx.spacer(), rx.text("Total: ", ICJEEditState.cc_total_pct, "%", font_weight="700", color=rx.cond(ICJEEditState.cc_is_valid, "#059669", "#DC2626"), font_family="'JetBrains Mono', monospace"), margin_top="12px"),
                 )),
                 rx.hstack(
                     rx.button("Cancel", on_click=ICJEEditState.close_cc_modal, variant="outline", size="2"),
@@ -421,5 +421,5 @@ def icje_edit_page() -> rx.Component:
             on_open_change=lambda v: ICJEEditState.close_cc_modal(),
         ),
 
-        min_height="100vh", bg="#F7F8FA", on_mount=ICJEEditState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=ICJEEditState.load_data,
     ))

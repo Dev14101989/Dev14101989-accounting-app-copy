@@ -143,12 +143,12 @@ class EntitiesState(rx.State):
 
 def _entity_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(item["name"], font_size="13px", font_weight="500")),
-        rx.table.cell(rx.text(item["gst_no"], font_size="12px", color="#6B7280")),
-        rx.table.cell(rx.text(item["pan_no"], font_size="12px", color="#6B7280")),
-        rx.table.cell(rx.text(item["closed_date"], font_size="12px", color="#6B7280")),
-        rx.table.cell(rx.text(item["closed_period"], font_size="12px", color="#6B7280")),
+        rx.table.cell(rx.text(item["gst_no"], font_size="12px", color="#5C6475")),
+        rx.table.cell(rx.text(item["pan_no"], font_size="12px", color="#5C6475")),
+        rx.table.cell(rx.text(item["closed_date"], font_size="12px", color="#5C6475")),
+        rx.table.cell(rx.text(item["closed_period"], font_size="12px", color="#5C6475")),
         rx.table.cell(
             rx.button("Edit", on_click=EntitiesState.open_edit_modal(item["id"]), size="1", variant="outline"),
             text_align="center",
@@ -160,12 +160,12 @@ def entities_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("EN", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #6E56CF, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.heading("Entities", size="4"), rx.text(EntitiesState.filtered_items.length(), " entities", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.text("EN", font_weight="700", font_size="10px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #7C3AED, #4361EE)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.heading("Entities", size="4"), rx.text(EntitiesState.filtered_items.length(), " entities", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
             rx.button("+ Add New", on_click=EntitiesState.open_add_modal, size="2", color_scheme="green"),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(rx.box(
             rx.input(placeholder="Filter by name, GST, PAN...", value=EntitiesState.filter_text, on_change=EntitiesState.set_filter, width="350px", margin_bottom="16px"),
@@ -181,7 +181,7 @@ def entities_page() -> rx.Component:
                 )),
                 rx.table.body(rx.foreach(EntitiesState.filtered_items, lambda item, idx: _entity_row(item, idx))),
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px", box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
         ), max_width="1100px", margin="0 auto", padding="24px"),
 
         # ── Add/Edit Modal ──
@@ -189,20 +189,20 @@ def entities_page() -> rx.Component:
             rx.alert_dialog.content(
                 rx.alert_dialog.title(EntitiesState.modal_title),
                 rx.alert_dialog.description(rx.box(
-                    rx.cond(EntitiesState.modal_message != "", rx.box(rx.text(EntitiesState.modal_message, color="#E5484D", font_size="12px"), margin_bottom="12px"), rx.fragment()),
+                    rx.cond(EntitiesState.modal_message != "", rx.box(rx.text(EntitiesState.modal_message, color="#DC2626", font_size="12px"), margin_bottom="12px"), rx.fragment()),
                     rx.vstack(
                         rx.box(
-                            rx.hstack(rx.text("Entity Name", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                            rx.hstack(rx.text("Entity Name", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"),
                             rx.input(value=EntitiesState.form_name, on_change=EntitiesState.set_form_name, placeholder="e.g. Beacon Consulting LLP", size="2", margin_top="4px", width="100%"),
                         ),
                         rx.hstack(
                             rx.box(
-                                rx.text("GST No", font_size="11px", font_weight="600", color="#6B7280"),
+                                rx.text("GST No", font_size="11px", font_weight="600", color="#5C6475"),
                                 rx.input(value=EntitiesState.form_gst_no, on_change=EntitiesState.set_form_gst_no, placeholder="e.g. 27AABCU9603R1ZM", size="2", margin_top="4px", width="100%"),
                                 flex="1",
                             ),
                             rx.box(
-                                rx.text("PAN No", font_size="11px", font_weight="600", color="#6B7280"),
+                                rx.text("PAN No", font_size="11px", font_weight="600", color="#5C6475"),
                                 rx.input(value=EntitiesState.form_pan_no, on_change=EntitiesState.set_form_pan_no, placeholder="e.g. AABCU9603R", size="2", margin_top="4px", width="100%"),
                                 flex="1",
                             ),
@@ -210,7 +210,7 @@ def entities_page() -> rx.Component:
                         ),
                         rx.hstack(
                             rx.box(
-                                rx.text("Closed Date", font_size="11px", font_weight="600", color="#6B7280"),
+                                rx.text("Closed Date", font_size="11px", font_weight="600", color="#5C6475"),
                                 rx.hstack(
                                     rx.input(value=EntitiesState.form_closed_date, on_change=EntitiesState.set_form_closed_date, placeholder="DD/MM/YYYY", size="2", margin_top="4px", flex="1"),
                                     rx.cond(
@@ -223,7 +223,7 @@ def entities_page() -> rx.Component:
                                 flex="1",
                             ),
                             rx.box(
-                                rx.text("Closed Period", font_size="11px", font_weight="600", color="#6B7280"),
+                                rx.text("Closed Period", font_size="11px", font_weight="600", color="#5C6475"),
                                 rx.hstack(
                                     rx.select(EntitiesState.periods_list, value=EntitiesState.form_closed_period, on_change=EntitiesState.set_form_closed_period, placeholder="Select period...", size="2", margin_top="4px", flex="1"),
                                     rx.cond(
@@ -252,5 +252,5 @@ def entities_page() -> rx.Component:
             on_open_change=lambda v: EntitiesState.close_modal(),
         ),
 
-        min_height="100vh", bg="#F7F8FA", on_mount=EntitiesState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=EntitiesState.load_data,
     ))

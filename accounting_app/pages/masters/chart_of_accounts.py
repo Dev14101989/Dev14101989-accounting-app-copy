@@ -448,7 +448,7 @@ class ChartOfAccountsState(rx.State):
 
 def _display_cell(item: dict, key: str) -> rx.Component:
     return rx.table.cell(
-        rx.cond(item[key], rx.text(item[key], font_size="12px", color="#1A1D23"), rx.text("—", font_size="12px", color="#D1D5DB")),
+        rx.cond(item[key], rx.text(item[key], font_size="12px", color="#0F1117"), rx.text("—", font_size="12px", color="#CBD5E1")),
     )
 
 
@@ -456,8 +456,8 @@ def _filter_item_row_coa(item: dict) -> rx.Component:
     return rx.hstack(
         rx.cond(
             item["selected"] == "yes",
-            rx.icon("square-check", size=14, color="#4F6EF7"),
-            rx.icon("square", size=14, color="#D1D5DB"),
+            rx.icon("square-check", size=14, color="#4361EE"),
+            rx.icon("square", size=14, color="#CBD5E1"),
         ),
         rx.text(item["value"], font_size="13px"),
         on_click=ChartOfAccountsState.toggle_filter_item(item["value"]),
@@ -479,16 +479,16 @@ def _col_header_coa(label: str, col_index: int, col_key: str, **kwargs) -> rx.Co
             rx.hstack(
                 rx.text(
                     label, font_size="11px", font_weight="600",
-                    color=rx.cond(is_active, "#4F6EF7", "inherit"),
+                    color=rx.cond(is_active, "#4361EE", "inherit"),
                 ),
                 rx.text(
                     ChartOfAccountsState.sort_indicators[col_index],
-                    font_size="10px", color="#4F6EF7", font_weight="700",
+                    font_size="10px", color="#4361EE", font_weight="700",
                 ),
                 spacing="1",
                 on_click=ChartOfAccountsState.toggle_sort(col_key),
                 cursor="pointer",
-                _hover={"color": "#4F6EF7"},
+                _hover={"color": "#4361EE"},
             ),
             rx.box(
                 rx.icon_button(
@@ -497,19 +497,19 @@ def _col_header_coa(label: str, col_index: int, col_key: str, **kwargs) -> rx.Co
                     variant="ghost",
                     size="1",
                     color=rx.cond(is_filtered, "white", "#C4C9D4"),
-                    bg=rx.cond(is_filtered, "#4F6EF7", "transparent"),
+                    bg=rx.cond(is_filtered, "#4361EE", "transparent"),
                     border_radius="4px",
                     padding="0",
                     min_width="20px",
                     height="20px",
-                    _hover={"bg": rx.cond(is_filtered, "#3B5BDB", "#F3F4F6")},
+                    _hover={"bg": rx.cond(is_filtered, "#2D50D6", "#F3F4F6")},
                 ),
                 position="relative",
             ),
             spacing="1", align="center",
         ),
-        bg=rx.cond(is_active, "#EEF1FE", "transparent"),
-        border_bottom=rx.cond(is_active, "2px solid #4F6EF7", "none"),
+        bg=rx.cond(is_active, "#EEF2FF", "transparent"),
+        border_bottom=rx.cond(is_active, "2px solid #4361EE", "none"),
         **kwargs,
     )
 
@@ -520,7 +520,7 @@ def _filter_modal_coa() -> rx.Component:
             rx.alert_dialog.title(ChartOfAccountsState.filter_modal_title),
             rx.alert_dialog.description(
                 rx.box(
-                    rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
+                    rx.text("VALUES", font_size="10px", font_weight="700", color="#94A3B8", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(
                         value=ChartOfAccountsState.filter_modal_search,
                         on_change=ChartOfAccountsState.set_filter_modal_search,
@@ -531,14 +531,14 @@ def _filter_modal_coa() -> rx.Component:
                         rx.button("Select All", on_click=ChartOfAccountsState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
                         rx.button("Clear", on_click=ChartOfAccountsState.clear_all_filter_items, variant="ghost", size="1"),
                         rx.spacer(),
-                        rx.text(ChartOfAccountsState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
+                        rx.text(ChartOfAccountsState.filter_modal_count, " selected", font_size="11px", color="#94A3B8"),
                         spacing="2", margin_bottom="4px",
                     ),
                     rx.box(
                         rx.foreach(ChartOfAccountsState.filter_modal_items, _filter_item_row_coa),
                         max_height="260px",
                         overflow_y="auto",
-                        border="1px solid #E5E7EB",
+                        border="1px solid #E9ECF2",
                         border_radius="6px",
                         padding="4px",
                     ),
@@ -552,6 +552,7 @@ def _filter_modal_coa() -> rx.Component:
                 spacing="3", margin_top="16px", width="100%",
             ),
             on_escape_key_down=ChartOfAccountsState.close_filter_modal,
+            max_width="480px",
         ),
         open=ChartOfAccountsState.filter_modal_open,
         on_open_change=lambda v: ChartOfAccountsState.close_filter_modal(),
@@ -574,6 +575,7 @@ def _delete_confirm_dialog() -> rx.Component:
                 rx.button("Delete", on_click=ChartOfAccountsState.confirm_delete, color_scheme="red", size="2"),
                 spacing="3", margin_top="16px", width="100%",
             ),
+            max_width="480px",
         ),
         open=ChartOfAccountsState.show_delete_confirm,
         on_open_change=lambda v: ChartOfAccountsState.cancel_delete(),
@@ -586,23 +588,23 @@ def _coa_modal() -> rx.Component:
         rx.alert_dialog.content(
             rx.alert_dialog.title(ChartOfAccountsState.coa_modal_title),
             rx.alert_dialog.description(rx.box(
-                rx.cond(ChartOfAccountsState.modal_message != "", rx.box(rx.text(ChartOfAccountsState.modal_message, color="#E5484D", font_size="12px"), margin_bottom="12px"), rx.fragment()),
+                rx.cond(ChartOfAccountsState.modal_message != "", rx.box(rx.text(ChartOfAccountsState.modal_message, color="#DC2626", font_size="12px"), margin_bottom="12px"), rx.fragment()),
                 rx.vstack(
                     # Name
                     rx.box(
-                        rx.hstack(rx.text("Account Name", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                        rx.hstack(rx.text("Account Name", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"),
                         rx.input(value=ChartOfAccountsState.form_name, on_change=ChartOfAccountsState.set_form_name, placeholder="e.g. Cash in Hand", size="2", margin_top="4px", width="100%"),
                     ),
                     # GL Types row 1: Type 1 + Type 2
                     rx.hstack(
                         rx.box(
-                            rx.hstack(rx.text("Type 1", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                            rx.hstack(rx.text("Type 1", font_size="11px", font_weight="600", color="#5C6475"), rx.text(" *", color="#DC2626", font_weight="700"), spacing="0"),
                             rx.cond(
                                 ChartOfAccountsState.type_1_is_auto,
                                 rx.hstack(
                                     rx.box(
-                                        rx.text(ChartOfAccountsState.form_type_1, font_size="13px", color="#4F6EF7", font_weight="500", font_style="italic"),
-                                        padding="6px 10px", border="1px solid #E2E5EB", border_radius="6px", bg="#F7F8FA", flex="1",
+                                        rx.text(ChartOfAccountsState.form_type_1, font_size="13px", color="#4361EE", font_weight="500", font_style="italic"),
+                                        padding="6px 10px", border="1px solid #E1E5EE", border_radius="6px", bg="#F7F8FA", flex="1",
                                     ),
                                     spacing="1", margin_top="4px", width="100%",
                                 ),
@@ -615,7 +617,7 @@ def _coa_modal() -> rx.Component:
                             flex="1",
                         ),
                         rx.box(
-                            rx.text("Type 2", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Type 2", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.filtered_type_2_opts, value=ChartOfAccountsState.form_type_2, on_change=ChartOfAccountsState.set_form_type_2, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_type_2 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_2, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -628,7 +630,7 @@ def _coa_modal() -> rx.Component:
                     # GL Types row 2: Type 3 + Type 4
                     rx.hstack(
                         rx.box(
-                            rx.text("Type 3", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Type 3", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.filtered_type_3_opts, value=ChartOfAccountsState.form_type_3, on_change=ChartOfAccountsState.set_form_type_3, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_type_3 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_3, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -637,7 +639,7 @@ def _coa_modal() -> rx.Component:
                             flex="1",
                         ),
                         rx.box(
-                            rx.text("Type 4", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Type 4", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.filtered_type_4_opts, value=ChartOfAccountsState.form_type_4, on_change=ChartOfAccountsState.set_form_type_4, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_type_4 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_4, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -650,7 +652,7 @@ def _coa_modal() -> rx.Component:
                     # SubTypes row 1: Subtype 1 + Subtype 2
                     rx.hstack(
                         rx.box(
-                            rx.text("Subtype 1", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Subtype 1", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.gl_subtype_1_opts, value=ChartOfAccountsState.form_subtype_1, on_change=ChartOfAccountsState.set_form_subtype_1, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_subtype_1 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_1, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -659,7 +661,7 @@ def _coa_modal() -> rx.Component:
                             flex="1",
                         ),
                         rx.box(
-                            rx.text("Subtype 2", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Subtype 2", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.gl_subtype_2_opts, value=ChartOfAccountsState.form_subtype_2, on_change=ChartOfAccountsState.set_form_subtype_2, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_subtype_2 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_2, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -672,7 +674,7 @@ def _coa_modal() -> rx.Component:
                     # SubTypes row 2: Subtype 3 + Subtype 4
                     rx.hstack(
                         rx.box(
-                            rx.text("Subtype 3", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Subtype 3", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.gl_subtype_3_opts, value=ChartOfAccountsState.form_subtype_3, on_change=ChartOfAccountsState.set_form_subtype_3, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_subtype_3 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_3, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -681,7 +683,7 @@ def _coa_modal() -> rx.Component:
                             flex="1",
                         ),
                         rx.box(
-                            rx.text("Subtype 4", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.text("Subtype 4", font_size="11px", font_weight="600", color="#5C6475"),
                             rx.hstack(
                                 rx.select(ChartOfAccountsState.gl_subtype_4_opts, value=ChartOfAccountsState.form_subtype_4, on_change=ChartOfAccountsState.set_form_subtype_4, placeholder="Select...", size="2", flex="1"),
                                 rx.cond(ChartOfAccountsState.form_subtype_4 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_4, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
@@ -709,7 +711,7 @@ def _coa_modal() -> rx.Component:
 
 def coa_row(item: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
+        rx.table.cell(rx.text(index + 1, font_size="11px", color="#94A3B8", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(item["name"], font_size="12px", font_weight="500")),
         _display_cell(item, "gl_type_1"),
         _display_cell(item, "gl_type_2"),
@@ -733,8 +735,8 @@ def chart_of_accounts_page() -> rx.Component:
     return layout(rx.box(
         rx.hstack(
             rx.hstack(
-                rx.box(rx.text("CoA", font_weight="700", font_size="9px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #6E56CF, #4F6EF7)", display="flex", align_items="center", justify_content="center"),
-                rx.box(rx.heading("Chart of Accounts", size="4"), rx.text(ChartOfAccountsState.filtered_items.length(), " accounts", font_size="11px", color="#9CA3AF")),
+                rx.box(rx.text("CoA", font_weight="700", font_size="9px", color="white"), width="38px", height="34px", border_radius="8px", bg="linear-gradient(135deg, #7C3AED, #4361EE)", display="flex", align_items="center", justify_content="center"),
+                rx.box(rx.heading("Chart of Accounts", size="4"), rx.text(ChartOfAccountsState.filtered_items.length(), " accounts", font_size="11px", color="#94A3B8")),
                 spacing="3",
             ),
             rx.hstack(
@@ -746,7 +748,7 @@ def chart_of_accounts_page() -> rx.Component:
                 rx.button("+ Add New", on_click=ChartOfAccountsState.open_add_modal, size="2", color_scheme="green"),
                 spacing="3",
             ),
-            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
+            justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E1E5EE", position="sticky", top="0", z_index="100",
         ),
         rx.box(rx.box(
             rx.box(
@@ -768,10 +770,10 @@ def chart_of_accounts_page() -> rx.Component:
                 ),
                 overflow_x="auto",
             ),
-            bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="20px", box_shadow="0 1px 2px rgba(0,0,0,0.05)",
+            bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="20px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)",
         ), max_width="1500px", margin="0 auto", padding="24px"),
         _filter_modal_coa(),
         _delete_confirm_dialog(),
         _coa_modal(),
-        min_height="100vh", bg="#F7F8FA", on_mount=ChartOfAccountsState.load_data,
+        min_height="100vh", bg="#F4F6F9", on_mount=ChartOfAccountsState.load_data,
     ))
