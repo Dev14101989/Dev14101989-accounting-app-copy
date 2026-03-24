@@ -84,7 +84,7 @@ class InvAddState(rx.State):
         client = get_client()
         if not client: return
         self.entities = (client.table("entity").select("id, name").order("name").execute()).data or []
-        self.gl_accounts = (client.table("gl").select("id, name, gl_subtype_1, terms, gst_number").order("name").execute()).data or []
+        self.gl_accounts = (client.table("gl").select("id, name, gl_type_2, gl_subtype_1, terms, gst_number").order("name").execute()).data or []
         self.cost_centers = (client.table("cost_center").select("id, name").order("name").execute()).data or []
         self.tds_sections = (client.table("tds_section").select("id, name").order("name").execute()).data or []
         months = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"]
@@ -444,7 +444,7 @@ class InvAddState(rx.State):
     @rx.var
     def entity_name_list(self) -> list[str]: return [e["name"] for e in self.entities]
     @rx.var
-    def customer_name_list(self) -> list[str]: return [g["name"] for g in self.gl_accounts if g.get("gl_subtype_1") == "Debtor"]
+    def customer_name_list(self) -> list[str]: return [g["name"] for g in self.gl_accounts if g.get("gl_type_2") == "Sundry Debtors"]
     @rx.var
     def tds_section_list(self) -> list[str]: return [t["name"] for t in self.tds_sections]
     @rx.var

@@ -73,7 +73,7 @@ class JEAddState(rx.State):
             return
         res = client.table("entity").select("id, name").order("name").execute()
         self.entities = res.data or []
-        res = client.table("gl").select("id, name, gl_subtype_1").order("name").execute()
+        res = client.table("gl").select("id, name, gl_type_2, gl_subtype_1").order("name").execute()
         self.gl_accounts = res.data or []
         res = client.table("cost_center").select("id, name").order("name").execute()
         self.cost_centers = res.data or []
@@ -317,7 +317,7 @@ class JEAddState(rx.State):
 
     @rx.var
     def ap_ar_name_list(self) -> list[str]:
-        return [g["name"] for g in self.gl_accounts if g.get("gl_subtype_1") in ("Debtor", "Creditor")]
+        return [g["name"] for g in self.gl_accounts if g.get("gl_type_2") in ("Sundry Debtors", "Sundry Creditors")]
 
     @rx.var
     def entity_name_list(self) -> list[str]:

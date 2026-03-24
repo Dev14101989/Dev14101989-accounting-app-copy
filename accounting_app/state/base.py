@@ -43,7 +43,7 @@ class AppState(rx.State):
         self.cost_centers = res.data or []
 
         # GL Accounts
-        res = client.table("gl").select("id, name, gl_type_1, gl_subtype_1, terms, gst_number").order("name").execute()
+        res = client.table("gl").select("id, name, gl_type_1, gl_type_2, gl_subtype_1, terms, gst_number").order("name").execute()
         self.gl_accounts = res.data or []
 
         # TDS Sections
@@ -75,13 +75,13 @@ class AppState(rx.State):
 
     @rx.var
     def debtor_gl_names(self) -> list[str]:
-        """GL accounts where subtype = Debtor (for Invoice customer dropdown)."""
-        return [g["name"] for g in self.gl_accounts if g.get("gl_subtype_1") == "Debtor"]
+        """GL accounts where gl_type_2 = Sundry Debtors (for Invoice customer dropdown)."""
+        return [g["name"] for g in self.gl_accounts if g.get("gl_type_2") == "Sundry Debtors"]
 
     @rx.var
     def creditor_gl_names(self) -> list[str]:
-        """GL accounts where subtype = Creditor (for Expense Bill vendor dropdown)."""
-        return [g["name"] for g in self.gl_accounts if g.get("gl_subtype_1") == "Creditor"]
+        """GL accounts where gl_type_2 = Sundry Creditors (for Expense Bill vendor dropdown)."""
+        return [g["name"] for g in self.gl_accounts if g.get("gl_type_2") == "Sundry Creditors"]
 
     @rx.var
     def bank_gl_names(self) -> list[str]:

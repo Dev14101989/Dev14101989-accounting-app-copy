@@ -1,4 +1,6 @@
-"""Master: GL SubTypes — drill-down page. Same pattern as GL Types."""
+"""Master: GL SubTypes — drill-down page with modal CRUD and delete validation.
+SubTypes are independent (no parent-child hierarchy between levels).
+"""
 import reflex as rx
 from accounting_app.state.supabase_client import get_client
 from accounting_app.components.sidebar import layout
@@ -8,9 +10,21 @@ class GLSubTypesState(rx.State):
     selected: int = 0
     display_names: list[str] = ["", "GL SubType 1", "GL SubType 2", "GL SubType 3", "GL SubType 4"]
     items: list[dict] = []
-    editing_ids: list[int] = []
     filter_text: str = ""
     sort_asc: bool = True
+
+    # Modal state
+    show_modal: bool = False
+    editing_id: int = 0
+    form_name: str = ""
+    modal_message: str = ""
+
+    # Delete state
+    show_delete_confirm: bool = False
+    delete_id: int = 0
+    delete_name: str = ""
+    show_delete_blocked: bool = False
+    delete_blocked_message: str = ""
 
     def load_data(self):
         client = get_client()
@@ -20,22 +34,17 @@ class GLSubTypesState(rx.State):
         names = [""]
         for i in range(1, 5):
             row = next((r for r in (res.data or []) if r["id"] == i), None)
-            if row:
-                names.append(row["name"])
-            else:
-                names.append(f"GL SubType {i}")
+            names.append(row["name"] if row else f"GL SubType {i}")
         self.display_names = names
 
     def select_type(self, type_num: int):
         self.selected = type_num
         self.filter_text = ""
-        self.editing_ids = []
         self._load_values()
 
     def go_back(self):
         self.selected = 0
         self.items = []
-        self.editing_ids = []
 
     def _load_values(self):
         client = get_client()
@@ -44,37 +53,103 @@ class GLSubTypesState(rx.State):
             res = client.table(table).select("id, name").order("name").execute()
             self.items = res.data or []
 
-    def start_edit(self, item_id: int):
-        if item_id not in self.editing_ids:
-            self.editing_ids = self.editing_ids + [item_id]
+    # ── Modal methods ──
+    def open_add_modal(self):
+        self.editing_id = 0
+        self.form_name = ""
+        self.modal_message = ""
+        self.show_modal = True
 
-    def cancel_edit(self, item_id: int):
-        self.editing_ids = [i for i in self.editing_ids if i != item_id]
+    def open_edit_modal(self, item_id: int):
+        item = next((i for i in self.items if i["id"] == item_id), None)
+        if not item:
+            return
+        self.editing_id = item_id
+        self.form_name = item["name"]
+        self.modal_message = ""
+        self.show_modal = True
+
+    def close_modal(self):
+        self.show_modal = False
+        self.modal_message = ""
+
+    def set_form_name(self, v: str):
+        self.form_name = v
+
+    def save_type(self):
+        name = self.form_name.strip()
+        if not name:
+            self.modal_message = "Name is required."
+            return
+
+        client = get_client()
+        if not client:
+            self.modal_message = "No database connection."
+            return
+
+        table = f"gl_subtype_{self.selected}"
+        try:
+            if self.editing_id == 0:
+                client.table(table).insert({"name": name}).execute()
+            else:
+                old_item = next((i for i in self.items if i["id"] == self.editing_id), None)
+                client.table(table).update({"name": name}).eq("id", self.editing_id).execute()
+                # Propagate name rename to gl table
+                if old_item and old_item["name"] != name:
+                    col = f"gl_subtype_{self.selected}"
+                    client.table("gl").update({col: name}).eq(col, old_item["name"]).execute()
+            self.show_modal = False
+            self.modal_message = ""
+            self._load_values()
+        except Exception as e:
+            self.modal_message = f"Error: {str(e)[:100]}"
+
+    # ── Delete methods ──
+    def delete_type(self, item_id: int):
+        item = next((i for i in self.items if i["id"] == item_id), None)
+        if not item:
+            return
+
+        client = get_client()
+        if not client:
+            return
+
+        col = f"gl_subtype_{self.selected}"
+        res = client.table("gl").select("id, name").eq(col, item["name"]).limit(5).execute()
+        if res.data:
+            names = ", ".join(r["name"] for r in res.data[:5])
+            suffix = "..." if len(res.data) >= 5 else ""
+            self.delete_blocked_message = (
+                f"Cannot delete '{item['name']}'. It is used by GL account(s): {names}{suffix}. "
+                f"Please update or remove these GL accounts first."
+            )
+            self.show_delete_blocked = True
+            return
+
+        self.delete_id = item_id
+        self.delete_name = item["name"]
+        self.show_delete_confirm = True
+
+    def confirm_delete(self):
+        client = get_client()
+        if client and self.delete_id:
+            table = f"gl_subtype_{self.selected}"
+            client.table(table).delete().eq("id", self.delete_id).execute()
+        self.show_delete_confirm = False
+        self.delete_id = 0
+        self.delete_name = ""
         self._load_values()
 
-    def update_name(self, item_id: int, val: str):
-        self.items = [{**i, "name": val} if i["id"] == item_id else i for i in self.items]
+    def cancel_delete(self):
+        self.show_delete_confirm = False
+        self.delete_id = 0
+        self.delete_name = ""
 
-    def save_row(self, item_id: int):
-        item = next((i for i in self.items if i["id"] == item_id), None)
-        if not item or not item["name"].strip():
-            return rx.window_alert("Name cannot be empty.")
-        client = get_client()
-        if client:
-            table = f"gl_subtype_{self.selected}"
-            client.table(table).update({"name": item["name"].strip()}).eq("id", item_id).execute()
-        self.editing_ids = [i for i in self.editing_ids if i != item_id]
+    def close_delete_blocked(self):
+        self.show_delete_blocked = False
+        self.delete_blocked_message = ""
 
-    def add_new(self):
-        client = get_client()
-        if client and self.selected > 0:
-            table = f"gl_subtype_{self.selected}"
-            import time; res = client.table(table).insert({"name": f"New {int(time.time()) % 100000}"}).execute()
-            if res.data:
-                new_id = res.data[0]["id"]
-                self.items = [res.data[0]] + self.items
-                self.editing_ids = self.editing_ids + [new_id]
-
+    # ── Filter / sort ──
     def set_filter(self, value: str):
         self.filter_text = value
 
@@ -90,12 +165,8 @@ class GLSubTypesState(rx.State):
         return sorted(data, key=lambda i: i["name"].lower(), reverse=not self.sort_asc)
 
     @rx.var
-    def edit_count(self) -> int:
-        return len(self.editing_ids)
-
-    @rx.var
     def selected_title(self) -> str:
-        if self.selected > 0 and self.selected < len(self.display_names):
+        if 0 < self.selected < len(self.display_names):
             return self.display_names[self.selected]
         return ""
 
@@ -103,25 +174,28 @@ class GLSubTypesState(rx.State):
     def is_landing(self) -> bool:
         return self.selected == 0
 
+    @rx.var
+    def modal_title(self) -> str:
+        action = "Edit" if self.editing_id > 0 else "Add New"
+        if 0 < self.selected < len(self.display_names):
+            return f"{action} {self.display_names[self.selected]}"
+        return action
+
+
+# ── UI Components ──
 
 def _subtype_row(item: dict, index: int) -> rx.Component:
-    is_editing = GLSubTypesState.editing_ids.contains(item["id"])
     return rx.table.row(
         rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
-        rx.table.cell(rx.cond(
-            is_editing,
-            rx.input(value=item["name"], on_change=lambda val: GLSubTypesState.update_name(item["id"], val), placeholder="Subtype name...", font_weight="500", font_size="13px"),
-            rx.text(item["name"], font_size="13px", font_weight="500"),
-        )),
-        rx.table.cell(rx.cond(
-            is_editing,
+        rx.table.cell(rx.text(item["name"], font_size="13px", font_weight="500")),
+        rx.table.cell(
             rx.hstack(
-                rx.button("Save", on_click=GLSubTypesState.save_row(item["id"]), size="1", color_scheme="blue"),
-                rx.button("Cancel", on_click=GLSubTypesState.cancel_edit(item["id"]), size="1", variant="outline"),
+                rx.button("Edit", on_click=GLSubTypesState.open_edit_modal(item["id"]), size="1", variant="outline"),
+                rx.button("Delete", on_click=GLSubTypesState.delete_type(item["id"]), size="1", variant="outline", color_scheme="red"),
                 spacing="2",
             ),
-            rx.button("Edit", on_click=GLSubTypesState.start_edit(item["id"]), size="1", variant="outline"),
-        ), text_align="center"),
+            text_align="center",
+        ),
     )
 
 
@@ -148,6 +222,72 @@ def _landing_card(num: int, label: str) -> rx.Component:
     )
 
 
+def _subtype_modal() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(GLSubTypesState.modal_title),
+            rx.alert_dialog.description(rx.box(
+                rx.cond(GLSubTypesState.modal_message != "", rx.box(rx.text(GLSubTypesState.modal_message, color="#E5484D", font_size="12px"), margin_bottom="12px"), rx.fragment()),
+                rx.vstack(
+                    rx.box(
+                        rx.hstack(rx.text("Name", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                        rx.input(value=GLSubTypesState.form_name, on_change=GLSubTypesState.set_form_name, placeholder="Subtype name...", size="2", margin_top="4px", width="100%"),
+                    ),
+                    spacing="3", width="100%",
+                ),
+            )),
+            rx.hstack(
+                rx.button("Cancel", on_click=GLSubTypesState.close_modal, variant="outline", size="2"),
+                rx.button("Save", on_click=GLSubTypesState.save_type, size="2", color_scheme="blue"),
+                spacing="3", justify="end", margin_top="16px",
+            ),
+            on_escape_key_down=GLSubTypesState.close_modal,
+            max_width="420px",
+        ),
+        open=GLSubTypesState.show_modal,
+        on_open_change=lambda v: GLSubTypesState.close_modal(),
+    )
+
+
+def _delete_confirm_dialog() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title("Delete Confirmation"),
+            rx.alert_dialog.description(
+                rx.text("Are you sure you want to delete '", rx.text(GLSubTypesState.delete_name, font_weight="600", as_="span"), "'? This action cannot be undone."),
+            ),
+            rx.hstack(
+                rx.button("Cancel", on_click=GLSubTypesState.cancel_delete, variant="outline", size="2"),
+                rx.button("Delete", on_click=GLSubTypesState.confirm_delete, size="2", color_scheme="red"),
+                spacing="3", justify="end", margin_top="16px",
+            ),
+            on_escape_key_down=GLSubTypesState.cancel_delete,
+            max_width="420px",
+        ),
+        open=GLSubTypesState.show_delete_confirm,
+        on_open_change=lambda v: GLSubTypesState.cancel_delete(),
+    )
+
+
+def _delete_blocked_dialog() -> rx.Component:
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title("Cannot Delete"),
+            rx.alert_dialog.description(
+                rx.text(GLSubTypesState.delete_blocked_message, font_size="13px", color="#6B7280"),
+            ),
+            rx.hstack(
+                rx.button("OK", on_click=GLSubTypesState.close_delete_blocked, size="2", color_scheme="blue"),
+                spacing="3", justify="end", margin_top="16px",
+            ),
+            on_escape_key_down=GLSubTypesState.close_delete_blocked,
+            max_width="480px",
+        ),
+        open=GLSubTypesState.show_delete_blocked,
+        on_open_change=lambda v: GLSubTypesState.close_delete_blocked(),
+    )
+
+
 def _detail_view() -> rx.Component:
     return rx.box(
         rx.hstack(
@@ -156,11 +296,7 @@ def _detail_view() -> rx.Component:
                 rx.box(rx.heading(GLSubTypesState.selected_title, size="4"), rx.text(GLSubTypesState.filtered_items.length(), " values", font_size="11px", color="#9CA3AF")),
                 spacing="3",
             ),
-            rx.hstack(
-                rx.cond(GLSubTypesState.edit_count > 0, rx.badge(GLSubTypesState.edit_count, " editing", color_scheme="yellow"), rx.fragment()),
-                rx.button("+ Add New", on_click=GLSubTypesState.add_new, size="2", color_scheme="green"),
-                spacing="3",
-            ),
+            rx.button("+ Add New", on_click=GLSubTypesState.open_add_modal, size="2", color_scheme="green"),
             justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB",
         ),
         rx.box(rx.box(
@@ -169,7 +305,7 @@ def _detail_view() -> rx.Component:
                 rx.table.header(rx.table.row(
                     rx.table.column_header_cell("#", width="50px", text_align="center"),
                     rx.table.column_header_cell(rx.hstack(rx.text("Name"), rx.icon("arrow-up-down", size=12, cursor="pointer", on_click=GLSubTypesState.toggle_sort), spacing="2")),
-                    rx.table.column_header_cell("Action", width="120px", text_align="center"),
+                    rx.table.column_header_cell("Action", width="160px", text_align="center"),
                 )),
                 rx.table.body(rx.foreach(GLSubTypesState.filtered_items, lambda item, idx: _subtype_row(item, idx))),
             ),
@@ -202,5 +338,8 @@ def gl_subtypes_page() -> rx.Component:
             ),
             _detail_view(),
         ),
+        _subtype_modal(),
+        _delete_confirm_dialog(),
+        _delete_blocked_dialog(),
         min_height="100vh", bg="#F7F8FA", on_mount=GLSubTypesState.load_data,
     ))

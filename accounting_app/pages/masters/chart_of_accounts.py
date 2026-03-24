@@ -1,4 +1,4 @@
-"""Master: Chart of Accounts — multi-column with add new + per-row edit."""
+"""Master: Chart of Accounts — modal add/edit with cascading GL Types."""
 import reflex as rx
 from functools import cmp_to_key
 from accounting_app.state.supabase_client import get_client
@@ -28,7 +28,6 @@ def _sort_value_coa(d: dict, col: str) -> str:
 
 class ChartOfAccountsState(rx.State):
     items: list[dict] = []
-    editing_ids: list[int] = []
     gl_type_1_opts: list[str] = []
     gl_type_2_opts: list[str] = []
     gl_type_3_opts: list[str] = []
@@ -38,10 +37,13 @@ class ChartOfAccountsState(rx.State):
     gl_subtype_3_opts: list[str] = []
     gl_subtype_4_opts: list[str] = []
 
+    # Type hierarchy data (for cascading)
+    gl_type_2_all: list[dict] = []  # [{name, parent_name}, ...]
+    gl_type_3_all: list[dict] = []
+    gl_type_4_all: list[dict] = []
+
     # Per-column multi-select filters
     applied_filters: dict = {}
-
-    # Sort: list of {col, dir} for multi-sort
     sort_keys: list[dict] = []
 
     # Filter modal state
@@ -57,6 +59,20 @@ class ChartOfAccountsState(rx.State):
     delete_confirm_name: str = ""
     show_delete_confirm: bool = False
     delete_message: str = ""
+
+    # ── Add/Edit Modal state ──
+    show_modal: bool = False
+    editing_id: int = 0  # 0 = new
+    form_name: str = ""
+    form_type_1: str = ""
+    form_type_2: str = ""
+    form_type_3: str = ""
+    form_type_4: str = ""
+    form_subtype_1: str = ""
+    form_subtype_2: str = ""
+    form_subtype_3: str = ""
+    form_subtype_4: str = ""
+    modal_message: str = ""
 
     def load_data(self):
         client = get_client()
@@ -77,41 +93,156 @@ class ChartOfAccountsState(rx.State):
                 setattr(self, attr, [row["name"] for row in (r.data or [])])
             except Exception:
                 setattr(self, attr, [])
+        # Load hierarchy data for cascading
+        for attr, table in [("gl_type_2_all", "gl_type_2"), ("gl_type_3_all", "gl_type_3"), ("gl_type_4_all", "gl_type_4")]:
+            try:
+                r = client.table(table).select("name, parent_name").order("name").execute()
+                setattr(self, attr, r.data or [])
+            except Exception:
+                setattr(self, attr, [])
 
-    def start_edit(self, item_id: int):
-        if item_id not in self.editing_ids:
-            self.editing_ids = self.editing_ids + [item_id]
+    # ── Add/Edit Modal ──
+    def open_add_modal(self):
+        self.editing_id = 0
+        self.form_name = ""
+        self.form_type_1 = ""
+        self.form_type_2 = ""
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+        self.form_subtype_1 = ""
+        self.form_subtype_2 = ""
+        self.form_subtype_3 = ""
+        self.form_subtype_4 = ""
+        self.modal_message = ""
+        self.show_modal = True
 
-    def cancel_edit(self, item_id: int):
-        self.editing_ids = [i for i in self.editing_ids if i != item_id]
-        self.load_data()
-
-    def update_field(self, item_id: int, field: str, val: str):
-        self.items = [{**i, field: val} if i["id"] == item_id else i for i in self.items]
-
-    def save_row(self, item_id: int):
+    def open_edit_modal(self, item_id: int):
         item = next((i for i in self.items if i["id"] == item_id), None)
-        if not item or not item.get("name", "").strip():
-            return rx.window_alert("Account name cannot be empty.")
-        client = get_client()
-        if client:
-            update_data = {"name": item["name"].strip()}
-            for k in ["gl_type_1", "gl_type_2", "gl_type_3", "gl_type_4",
-                      "gl_subtype_1", "gl_subtype_2", "gl_subtype_3", "gl_subtype_4"]:
-                update_data[k] = item.get(k) or None
-            client.table("gl").update(update_data).eq("id", item_id).execute()
-        self.editing_ids = [i for i in self.editing_ids if i != item_id]
+        if not item:
+            return
+        self.editing_id = item_id
+        self.form_name = item.get("name") or ""
+        self.form_type_1 = item.get("gl_type_1") or ""
+        self.form_type_2 = item.get("gl_type_2") or ""
+        self.form_type_3 = item.get("gl_type_3") or ""
+        self.form_type_4 = item.get("gl_type_4") or ""
+        self.form_subtype_1 = item.get("gl_subtype_1") or ""
+        self.form_subtype_2 = item.get("gl_subtype_2") or ""
+        self.form_subtype_3 = item.get("gl_subtype_3") or ""
+        self.form_subtype_4 = item.get("gl_subtype_4") or ""
+        self.modal_message = ""
+        self.show_modal = True
 
-    def add_new(self):
+    def close_modal(self):
+        self.show_modal = False
+        self.modal_message = ""
+
+    def set_form_name(self, v: str): self.form_name = v
+    def set_form_subtype_1(self, v: str): self.form_subtype_1 = v
+    def set_form_subtype_2(self, v: str): self.form_subtype_2 = v
+    def set_form_subtype_3(self, v: str): self.form_subtype_3 = v
+    def set_form_subtype_4(self, v: str): self.form_subtype_4 = v
+    def clear_form_subtype_1(self): self.form_subtype_1 = ""
+    def clear_form_subtype_2(self): self.form_subtype_2 = ""
+    def clear_form_subtype_3(self): self.form_subtype_3 = ""
+    def clear_form_subtype_4(self): self.form_subtype_4 = ""
+
+    # Clear methods for GL Types (cascading down)
+    def clear_form_type_1(self):
+        self.form_type_1 = ""
+        self.form_type_2 = ""
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+
+    def clear_form_type_2(self):
+        self.form_type_2 = ""
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+
+    def clear_form_type_3(self):
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+
+    def clear_form_type_4(self):
+        self.form_type_4 = ""
+
+    # Cascading setters for GL Types
+    def set_form_type_1(self, v: str):
+        """Top-down: selecting type 1 clears type 2/3/4."""
+        self.form_type_1 = v
+        self.form_type_2 = ""
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+
+    def set_form_type_2(self, v: str):
+        """Selecting type 2: auto-fill type 1 from parent, clear type 3/4."""
+        self.form_type_2 = v
+        parent = next((t.get("parent_name") or "" for t in self.gl_type_2_all if t["name"] == v), "")
+        if parent:
+            self.form_type_1 = parent
+        self.form_type_3 = ""
+        self.form_type_4 = ""
+
+    def set_form_type_3(self, v: str):
+        """Selecting type 3: auto-fill type 2 and type 1, clear type 4."""
+        self.form_type_3 = v
+        parent_2 = next((t.get("parent_name") or "" for t in self.gl_type_3_all if t["name"] == v), "")
+        if parent_2:
+            self.form_type_2 = parent_2
+            parent_1 = next((t.get("parent_name") or "" for t in self.gl_type_2_all if t["name"] == parent_2), "")
+            if parent_1:
+                self.form_type_1 = parent_1
+        self.form_type_4 = ""
+
+    def set_form_type_4(self, v: str):
+        """Selecting type 4: auto-fill type 3, 2, 1."""
+        self.form_type_4 = v
+        parent_3 = next((t.get("parent_name") or "" for t in self.gl_type_4_all if t["name"] == v), "")
+        if parent_3:
+            self.form_type_3 = parent_3
+            parent_2 = next((t.get("parent_name") or "" for t in self.gl_type_3_all if t["name"] == parent_3), "")
+            if parent_2:
+                self.form_type_2 = parent_2
+                parent_1 = next((t.get("parent_name") or "" for t in self.gl_type_2_all if t["name"] == parent_2), "")
+                if parent_1:
+                    self.form_type_1 = parent_1
+
+    def save_gl(self):
+        name = self.form_name.strip()
+        if not name:
+            self.modal_message = "Account name is required."
+            return
+        if not self.form_type_1.strip():
+            self.modal_message = "GL Type 1 is required."
+            return
+
+        data = {
+            "name": name,
+            "gl_type_1": self.form_type_1.strip() or None,
+            "gl_type_2": self.form_type_2.strip() or None,
+            "gl_type_3": self.form_type_3.strip() or None,
+            "gl_type_4": self.form_type_4.strip() or None,
+            "gl_subtype_1": self.form_subtype_1.strip() or None,
+            "gl_subtype_2": self.form_subtype_2.strip() or None,
+            "gl_subtype_3": self.form_subtype_3.strip() or None,
+            "gl_subtype_4": self.form_subtype_4.strip() or None,
+        }
+
         client = get_client()
-        if client:
-            import time
-            placeholder = f"New Account {int(time.time()) % 100000}"
-            res = client.table("gl").insert({"name": placeholder}).execute()
-            if res.data:
-                new_id = res.data[0]["id"]
-                self.items = [res.data[0]] + self.items
-                self.editing_ids = self.editing_ids + [new_id]
+        if not client:
+            self.modal_message = "No database connection."
+            return
+
+        try:
+            if self.editing_id == 0:
+                client.table("gl").insert(data).execute()
+            else:
+                client.table("gl").update(data).eq("id", self.editing_id).execute()
+            self.show_modal = False
+            self.modal_message = ""
+            self.load_data()
+        except Exception as e:
+            self.modal_message = f"Error: {str(e)[:100]}"
 
     # ── Delete ──
     def delete_item(self, item_id: int):
@@ -132,8 +263,6 @@ class ChartOfAccountsState(rx.State):
         client = get_client()
         if client and self.delete_confirm_id:
             client.table("gl").delete().eq("id", self.delete_confirm_id).execute()
-        self.items = [i for i in self.items if i["id"] != self.delete_confirm_id]
-        self.editing_ids = [i for i in self.editing_ids if i != self.delete_confirm_id]
         self.delete_confirm_id = 0
         self.delete_confirm_name = ""
         self.show_delete_confirm = False
@@ -268,14 +397,10 @@ class ChartOfAccountsState(rx.State):
     @rx.var
     def filtered_items(self) -> list[dict]:
         data = self.items
-
-        # Per-column multi-select filters
         for col, selected in self.applied_filters.items():
             if not selected:
                 continue
             data = [i for i in data if str(i.get(col, "")) in selected]
-
-        # Multi-column sort
         if self.sort_keys:
             def compare(a, b):
                 for sk in self.sort_keys:
@@ -289,32 +414,45 @@ class ChartOfAccountsState(rx.State):
             data = sorted(data, key=cmp_to_key(compare))
         else:
             data = sorted(data, key=lambda i: str(i.get("name", "")).lower())
-
         return data
 
     @rx.var
-    def edit_count(self) -> int:
-        return len(self.editing_ids)
+    def coa_modal_title(self) -> str:
+        return "Edit GL Account" if self.editing_id > 0 else "Add New GL Account"
+
+    @rx.var
+    def filtered_type_2_opts(self) -> list[str]:
+        if not self.form_type_1:
+            return self.gl_type_2_opts
+        return [t["name"] for t in self.gl_type_2_all if (t.get("parent_name") or "") == self.form_type_1]
+
+    @rx.var
+    def filtered_type_3_opts(self) -> list[str]:
+        if not self.form_type_2:
+            return self.gl_type_3_opts
+        return [t["name"] for t in self.gl_type_3_all if (t.get("parent_name") or "") == self.form_type_2]
+
+    @rx.var
+    def filtered_type_4_opts(self) -> list[str]:
+        if not self.form_type_3:
+            return self.gl_type_4_opts
+        return [t["name"] for t in self.gl_type_4_all if (t.get("parent_name") or "") == self.form_type_3]
+
+    @rx.var
+    def type_1_is_auto(self) -> bool:
+        """Type 1 is auto-filled (read-only) when type 2+ is set."""
+        return bool(self.form_type_2)
 
 
-def _make_cell_name(item: dict, is_editing):
-    return rx.table.cell(rx.cond(
-        is_editing,
-        rx.input(value=item["name"], on_change=lambda v: ChartOfAccountsState.update_field(item["id"], "name", v), placeholder="Account name...", font_size="12px"),
-        rx.text(item["name"], font_size="12px", font_weight="500"),
-    ))
+# ── UI Helper functions ──
 
-
-def _make_cell_select(item: dict, key: str, opts, is_editing):
-    return rx.table.cell(rx.cond(
-        is_editing,
-        rx.select(opts, placeholder="—", value=item[key], on_change=lambda v: ChartOfAccountsState.update_field(item["id"], key, v), size="1"),
+def _display_cell(item: dict, key: str) -> rx.Component:
+    return rx.table.cell(
         rx.cond(item[key], rx.text(item[key], font_size="12px", color="#1A1D23"), rx.text("—", font_size="12px", color="#D1D5DB")),
-    ))
+    )
 
 
 def _filter_item_row_coa(item: dict) -> rx.Component:
-    """Checkbox-like row for filter modal."""
     return rx.hstack(
         rx.cond(
             item["selected"] == "yes",
@@ -333,7 +471,6 @@ def _filter_item_row_coa(item: dict) -> rx.Component:
 
 
 def _col_header_coa(label: str, col_index: int, col_key: str, **kwargs) -> rx.Component:
-    """Column header with sort toggle and filter icon."""
     is_filtered = ChartOfAccountsState.filter_active_flags[col_index] == "active"
     has_sort = ChartOfAccountsState.sort_indicators[col_index] != ""
     is_active = is_filtered | has_sort
@@ -378,13 +515,11 @@ def _col_header_coa(label: str, col_index: int, col_key: str, **kwargs) -> rx.Co
 
 
 def _filter_modal_coa() -> rx.Component:
-    """Filter modal dialog — shared across all columns."""
     return rx.alert_dialog.root(
         rx.alert_dialog.content(
             rx.alert_dialog.title(ChartOfAccountsState.filter_modal_title),
             rx.alert_dialog.description(
                 rx.box(
-                    # Search within values
                     rx.text("VALUES", font_size="10px", font_weight="700", color="#9CA3AF", letter_spacing="0.08em", margin_bottom="6px"),
                     rx.input(
                         value=ChartOfAccountsState.filter_modal_search,
@@ -392,7 +527,6 @@ def _filter_modal_coa() -> rx.Component:
                         placeholder="Search values...",
                         size="2", margin_bottom="8px", width="100%",
                     ),
-                    # Select All / Clear
                     rx.hstack(
                         rx.button("Select All", on_click=ChartOfAccountsState.select_all_filter_items, variant="ghost", size="1", color_scheme="blue"),
                         rx.button("Clear", on_click=ChartOfAccountsState.clear_all_filter_items, variant="ghost", size="1"),
@@ -400,7 +534,6 @@ def _filter_modal_coa() -> rx.Component:
                         rx.text(ChartOfAccountsState.filter_modal_count, " selected", font_size="11px", color="#9CA3AF"),
                         spacing="2", margin_bottom="4px",
                     ),
-                    # Checkbox list
                     rx.box(
                         rx.foreach(ChartOfAccountsState.filter_modal_items, _filter_item_row_coa),
                         max_height="260px",
@@ -411,7 +544,6 @@ def _filter_modal_coa() -> rx.Component:
                     ),
                 ),
             ),
-            # Actions
             rx.hstack(
                 rx.button("Clear Filter", on_click=ChartOfAccountsState.clear_column_filter, variant="ghost", color_scheme="red", size="2"),
                 rx.spacer(),
@@ -427,7 +559,6 @@ def _filter_modal_coa() -> rx.Component:
 
 
 def _delete_confirm_dialog() -> rx.Component:
-    """Confirmation dialog before deleting a GL account."""
     return rx.alert_dialog.root(
         rx.alert_dialog.content(
             rx.alert_dialog.title("Delete Account"),
@@ -449,31 +580,152 @@ def _delete_confirm_dialog() -> rx.Component:
     )
 
 
+def _coa_modal() -> rx.Component:
+    """Add/Edit GL Account modal with cascading GL Type dropdowns."""
+    return rx.alert_dialog.root(
+        rx.alert_dialog.content(
+            rx.alert_dialog.title(ChartOfAccountsState.coa_modal_title),
+            rx.alert_dialog.description(rx.box(
+                rx.cond(ChartOfAccountsState.modal_message != "", rx.box(rx.text(ChartOfAccountsState.modal_message, color="#E5484D", font_size="12px"), margin_bottom="12px"), rx.fragment()),
+                rx.vstack(
+                    # Name
+                    rx.box(
+                        rx.hstack(rx.text("Account Name", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                        rx.input(value=ChartOfAccountsState.form_name, on_change=ChartOfAccountsState.set_form_name, placeholder="e.g. Cash in Hand", size="2", margin_top="4px", width="100%"),
+                    ),
+                    # GL Types row 1: Type 1 + Type 2
+                    rx.hstack(
+                        rx.box(
+                            rx.hstack(rx.text("Type 1", font_size="11px", font_weight="600", color="#6B7280"), rx.text(" *", color="#E5484D", font_weight="700"), spacing="0"),
+                            rx.cond(
+                                ChartOfAccountsState.type_1_is_auto,
+                                rx.hstack(
+                                    rx.box(
+                                        rx.text(ChartOfAccountsState.form_type_1, font_size="13px", color="#4F6EF7", font_weight="500", font_style="italic"),
+                                        padding="6px 10px", border="1px solid #E2E5EB", border_radius="6px", bg="#F7F8FA", flex="1",
+                                    ),
+                                    spacing="1", margin_top="4px", width="100%",
+                                ),
+                                rx.hstack(
+                                    rx.select(ChartOfAccountsState.gl_type_1_opts, value=ChartOfAccountsState.form_type_1, on_change=ChartOfAccountsState.set_form_type_1, placeholder="Select...", size="2", flex="1"),
+                                    rx.cond(ChartOfAccountsState.form_type_1 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_1, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                    spacing="1", margin_top="4px", width="100%",
+                                ),
+                            ),
+                            flex="1",
+                        ),
+                        rx.box(
+                            rx.text("Type 2", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.filtered_type_2_opts, value=ChartOfAccountsState.form_type_2, on_change=ChartOfAccountsState.set_form_type_2, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_type_2 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_2, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        spacing="4", width="100%",
+                    ),
+                    # GL Types row 2: Type 3 + Type 4
+                    rx.hstack(
+                        rx.box(
+                            rx.text("Type 3", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.filtered_type_3_opts, value=ChartOfAccountsState.form_type_3, on_change=ChartOfAccountsState.set_form_type_3, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_type_3 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_3, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        rx.box(
+                            rx.text("Type 4", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.filtered_type_4_opts, value=ChartOfAccountsState.form_type_4, on_change=ChartOfAccountsState.set_form_type_4, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_type_4 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_type_4, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        spacing="4", width="100%",
+                    ),
+                    # SubTypes row 1: Subtype 1 + Subtype 2
+                    rx.hstack(
+                        rx.box(
+                            rx.text("Subtype 1", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.gl_subtype_1_opts, value=ChartOfAccountsState.form_subtype_1, on_change=ChartOfAccountsState.set_form_subtype_1, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_subtype_1 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_1, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        rx.box(
+                            rx.text("Subtype 2", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.gl_subtype_2_opts, value=ChartOfAccountsState.form_subtype_2, on_change=ChartOfAccountsState.set_form_subtype_2, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_subtype_2 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_2, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        spacing="4", width="100%",
+                    ),
+                    # SubTypes row 2: Subtype 3 + Subtype 4
+                    rx.hstack(
+                        rx.box(
+                            rx.text("Subtype 3", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.gl_subtype_3_opts, value=ChartOfAccountsState.form_subtype_3, on_change=ChartOfAccountsState.set_form_subtype_3, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_subtype_3 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_3, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        rx.box(
+                            rx.text("Subtype 4", font_size="11px", font_weight="600", color="#6B7280"),
+                            rx.hstack(
+                                rx.select(ChartOfAccountsState.gl_subtype_4_opts, value=ChartOfAccountsState.form_subtype_4, on_change=ChartOfAccountsState.set_form_subtype_4, placeholder="Select...", size="2", flex="1"),
+                                rx.cond(ChartOfAccountsState.form_subtype_4 != "", rx.icon_button(rx.icon("x", size=12), on_click=ChartOfAccountsState.clear_form_subtype_4, variant="ghost", size="1", color_scheme="red"), rx.fragment()),
+                                spacing="1", margin_top="4px", width="100%",
+                            ),
+                            flex="1",
+                        ),
+                        spacing="4", width="100%",
+                    ),
+                    spacing="3", width="100%",
+                ),
+            )),
+            rx.hstack(
+                rx.button("Cancel", on_click=ChartOfAccountsState.close_modal, variant="outline", size="2"),
+                rx.button("Save", on_click=ChartOfAccountsState.save_gl, size="2", color_scheme="blue"),
+                spacing="3", justify="end", margin_top="16px",
+            ),
+            on_escape_key_down=ChartOfAccountsState.close_modal,
+            max_width="600px",
+        ),
+        open=ChartOfAccountsState.show_modal,
+        on_open_change=lambda v: ChartOfAccountsState.close_modal(),
+    )
+
+
 def coa_row(item: dict, index: int) -> rx.Component:
-    is_editing = ChartOfAccountsState.editing_ids.contains(item["id"])
     return rx.table.row(
         rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
-        _make_cell_name(item, is_editing),
-        _make_cell_select(item, "gl_type_1", ChartOfAccountsState.gl_type_1_opts, is_editing),
-        _make_cell_select(item, "gl_type_2", ChartOfAccountsState.gl_type_2_opts, is_editing),
-        _make_cell_select(item, "gl_type_3", ChartOfAccountsState.gl_type_3_opts, is_editing),
-        _make_cell_select(item, "gl_subtype_1", ChartOfAccountsState.gl_subtype_1_opts, is_editing),
-        _make_cell_select(item, "gl_subtype_2", ChartOfAccountsState.gl_subtype_2_opts, is_editing),
-        _make_cell_select(item, "gl_subtype_3", ChartOfAccountsState.gl_subtype_3_opts, is_editing),
-        _make_cell_select(item, "gl_subtype_4", ChartOfAccountsState.gl_subtype_4_opts, is_editing),
-        rx.table.cell(rx.cond(
-            is_editing,
+        rx.table.cell(rx.text(item["name"], font_size="12px", font_weight="500")),
+        _display_cell(item, "gl_type_1"),
+        _display_cell(item, "gl_type_2"),
+        _display_cell(item, "gl_type_3"),
+        _display_cell(item, "gl_subtype_1"),
+        _display_cell(item, "gl_subtype_2"),
+        _display_cell(item, "gl_subtype_3"),
+        _display_cell(item, "gl_subtype_4"),
+        rx.table.cell(
             rx.hstack(
-                rx.button("Save", on_click=ChartOfAccountsState.save_row(item["id"]), size="1", color_scheme="blue"),
-                rx.button("Cancel", on_click=ChartOfAccountsState.cancel_edit(item["id"]), size="1", variant="outline"),
-                spacing="2",
-            ),
-            rx.hstack(
-                rx.button("Edit", on_click=ChartOfAccountsState.start_edit(item["id"]), size="1", variant="outline"),
+                rx.button("Edit", on_click=ChartOfAccountsState.open_edit_modal(item["id"]), size="1", variant="outline"),
                 rx.button("Delete", on_click=ChartOfAccountsState.delete_item(item["id"]), size="1", variant="outline", color_scheme="red"),
                 spacing="2",
             ),
-        ), text_align="center"),
+            text_align="center",
+        ),
     )
 
 
@@ -486,13 +738,12 @@ def chart_of_accounts_page() -> rx.Component:
                 spacing="3",
             ),
             rx.hstack(
-                rx.cond(ChartOfAccountsState.edit_count > 0, rx.badge(ChartOfAccountsState.edit_count, " editing", color_scheme="yellow"), rx.fragment()),
                 rx.cond(
                     ChartOfAccountsState.delete_message != "",
                     rx.badge(ChartOfAccountsState.delete_message, color_scheme="red"),
                     rx.fragment(),
                 ),
-                rx.button("+ Add New", on_click=ChartOfAccountsState.add_new, size="2", color_scheme="green"),
+                rx.button("+ Add New", on_click=ChartOfAccountsState.open_add_modal, size="2", color_scheme="green"),
                 spacing="3",
             ),
             justify="between", padding="12px 32px", bg="white", border_bottom="1px solid #E2E5EB", position="sticky", top="0", z_index="100",
@@ -506,7 +757,7 @@ def chart_of_accounts_page() -> rx.Component:
                         _col_header_coa("Type 1 *", 1, "gl_type_1"),
                         _col_header_coa("Type 2", 2, "gl_type_2"),
                         _col_header_coa("Type 3", 3, "gl_type_3"),
-                        _col_header_coa("Subtype 1 *", 4, "gl_subtype_1"),
+                        _col_header_coa("Subtype 1", 4, "gl_subtype_1"),
                         _col_header_coa("Subtype 2", 5, "gl_subtype_2"),
                         _col_header_coa("Subtype 3", 6, "gl_subtype_3"),
                         _col_header_coa("Subtype 4", 7, "gl_subtype_4"),
@@ -521,5 +772,6 @@ def chart_of_accounts_page() -> rx.Component:
         ), max_width="1500px", margin="0 auto", padding="24px"),
         _filter_modal_coa(),
         _delete_confirm_dialog(),
+        _coa_modal(),
         min_height="100vh", bg="#F7F8FA", on_mount=ChartOfAccountsState.load_data,
     ))
