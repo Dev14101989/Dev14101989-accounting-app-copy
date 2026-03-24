@@ -100,7 +100,7 @@ class ExpListState(rx.State):
         if not client:
             return
         res = client.table("transactions_data").select(
-            "sr_number, date, entity_id, period, narration, document_number, document_link, is_draft, is_void, void_date, name, gl_id, gross_amount, cgst_amount, sgst_amount, igst_amount, tds_amount, tcs_amount, other_deduction, net_amount, linked_transaction_number, entity:entity_id(name), gl:gl_id(name)"
+            "sr_number, date, entity_id, period, narration, document_number, document_link, is_draft, is_void, void_date, name, gl_id, debit, credit, basic_amount_inr, linked_transaction_number, entity:entity_id(name), gl:gl_id(name)"
         ).eq("transaction_type", "Expense Bill").order("sr_number", desc=True).execute()
         close_settings = get_all_close_settings(client)
         groups: dict = {}
@@ -132,25 +132,41 @@ class ExpListState(rx.State):
                     "void_date": vds,
                     "terms": "",
                     "gross": 0.0, "cgst": 0.0, "sgst": 0.0, "igst": 0.0,
-                    "tds": 0.0, "ded": 0.0, "net": 0.0,
+                    "tds": 0.0, "ded": 0.0, "net": 0.0, "basic": 0.0,
                     "gl_set": set(),
                     "linked_count": str(lc) if lc > 0 else "",
                     "has_links": "yes" if lc > 0 else "no",
                 }
-            groups[sr]["gl_set"].add(r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else "")
-            groups[sr]["gross"] += float(r.get("gross_amount", 0) or 0)
-            groups[sr]["cgst"] += float(r.get("cgst_amount", 0) or 0)
-            groups[sr]["sgst"] += float(r.get("sgst_amount", 0) or 0)
-            groups[sr]["igst"] += float(r.get("igst_amount", 0) or 0)
-            groups[sr]["tds"] += float(r.get("tds_amount", 0) or 0)
-            groups[sr]["ded"] += float(r.get("other_deduction", 0) or 0)
-            groups[sr]["net"] += float(r.get("net_amount", 0) or 0)
+            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
+            groups[sr]["gl_set"].add(gl_name)
+            dr = float(r.get("debit", 0) or 0)
+            cr = float(r.get("credit", 0) or 0)
+            name = r.get("name", "") or ""
+            if name == "GST Input CGST":
+                groups[sr]["cgst"] += dr
+            elif name == "GST Input SGST":
+                groups[sr]["sgst"] += dr
+            elif name == "GST Input IGST":
+                groups[sr]["igst"] += dr
+            elif name == "TDS Payable":
+                groups[sr]["tds"] += cr
+            elif dr > 0 and float(r.get("basic_amount_inr", 0) or 0) > 0:
+                groups[sr]["basic"] += dr
+            elif cr > 0 and gl_name == name:
+                groups[sr]["net"] += cr
 
         gl_terms: dict = {}
         gl_res = client.table("gl").select("name, terms").execute()
         for g in (gl_res.data or []):
             if g.get("terms"):
                 gl_terms[g["name"]] = g["terms"]
+
+        for g in groups.values():
+            g["gross"] = g["basic"] + g["cgst"] + g["sgst"] + g["igst"]
+            if g["net"] > 0 and g["gross"] > 0:
+                g["ded"] = g["gross"] - g["tds"] - g["net"]
+            else:
+                g["ded"] = 0.0
 
         for g in groups.values():
             g["gross_fmt"] = fmt_inr(g["gross"])
@@ -405,19 +421,33 @@ class ExpListState(rx.State):
         if not client:
             return
         res = client.table("transactions_data").select(
-            "gl_id, name, debit, credit, gl:gl_id(name)"
+            "gl_id, name, debit, credit, amount_base_currency, basic_amount_inr, cgst_rate, sgst_rate, igst_rate, gl:gl_id(name)"
         ).eq("sr_number", sr_number).eq("transaction_type", "Expense Bill").execute()
         lines = []
         for r in (res.data or []):
-            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
             dr = float(r.get("debit", 0) or 0)
-            cr = float(r.get("credit", 0) or 0)
+            ba = float(r.get("basic_amount_inr", 0) or 0)
+            # Only show expense line items (debit > 0 and basic_amount_inr > 0)
+            if dr <= 0 or ba <= 0:
+                continue
+            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
+            cgst_rate = float(r.get("cgst_rate", 0) or 0)
+            sgst_rate = float(r.get("sgst_rate", 0) or 0)
+            igst_rate = float(r.get("igst_rate", 0) or 0)
+            cgst_amt = ba * cgst_rate / 100 if cgst_rate else 0.0
+            sgst_amt = ba * sgst_rate / 100 if sgst_rate else 0.0
+            igst_amt = ba * igst_rate / 100 if igst_rate else 0.0
+            gst_pct = cgst_rate + sgst_rate + igst_rate
+            gross = ba + ba * gst_pct / 100
             lines.append({
                 "gl_name": gl_name,
-                "dr_fmt": fmt_inr(dr) if dr > 0 else "",
-                "cr_fmt": fmt_inr(cr) if cr > 0 else "",
-                "has_dr": "yes" if dr > 0 else "no",
-                "has_cr": "yes" if cr > 0 else "no",
+                "name": r.get("name", "") or "",
+                "base_fmt": fmt_inr(float(r.get("amount_base_currency", 0) or 0)),
+                "basic_fmt": fmt_inr(ba),
+                "cgst_fmt": fmt_inr(cgst_amt),
+                "sgst_fmt": fmt_inr(sgst_amt),
+                "igst_fmt": fmt_inr(igst_amt),
+                "gross_fmt": fmt_inr(gross),
             })
         self.view_lines = lines
 
@@ -597,14 +627,13 @@ def _view_line_row(line: dict, index: int) -> rx.Component:
     return rx.table.row(
         rx.table.cell(rx.text(index + 1, font_size="11px", color="#9CA3AF", font_family="monospace"), text_align="center"),
         rx.table.cell(rx.text(line["gl_name"], font_size="12px", font_weight="500")),
-        rx.table.cell(
-            rx.cond(line["has_dr"] == "yes", rx.text("\u20b9 ", line["dr_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#D1D5DB")),
-            text_align="right",
-        ),
-        rx.table.cell(
-            rx.cond(line["has_cr"] == "yes", rx.text("\u20b9 ", line["cr_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), rx.text("\u2014", color="#D1D5DB")),
-            text_align="right",
-        ),
+        rx.table.cell(rx.text(line["name"], font_size="12px", color="#6B7280")),
+        rx.table.cell(rx.text("\u20b9 ", line["base_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
+        rx.table.cell(rx.text("\u20b9 ", line["basic_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
+        rx.table.cell(rx.text("\u20b9 ", line["cgst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
+        rx.table.cell(rx.text("\u20b9 ", line["sgst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
+        rx.table.cell(rx.text("\u20b9 ", line["igst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace"), text_align="right"),
+        rx.table.cell(rx.text("\u20b9 ", line["gross_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right"),
     )
 
 
@@ -673,8 +702,13 @@ def _bill_row(b: dict, index: int) -> rx.Component:
                             rx.table.header(rx.table.row(
                                 rx.table.column_header_cell("#", width="40px", text_align="center"),
                                 rx.table.column_header_cell("GL Account"),
-                                rx.table.column_header_cell("Debit (\u20b9)", text_align="right"),
-                                rx.table.column_header_cell("Credit (\u20b9)", text_align="right"),
+                                rx.table.column_header_cell("Name"),
+                                rx.table.column_header_cell("Base Amt", text_align="right"),
+                                rx.table.column_header_cell("Basic INR", text_align="right"),
+                                rx.table.column_header_cell("CGST", text_align="right"),
+                                rx.table.column_header_cell("SGST", text_align="right"),
+                                rx.table.column_header_cell("IGST", text_align="right"),
+                                rx.table.column_header_cell("Gross", text_align="right"),
                             )),
                             rx.table.body(
                                 rx.foreach(ExpListState.view_lines, lambda line, idx: _view_line_row(line, idx)),

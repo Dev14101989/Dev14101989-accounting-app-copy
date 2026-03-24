@@ -553,13 +553,11 @@ class ICJEAddState(rx.State):
 
         # Cost center
         cc_json = None
-        cc_flat = {}
         if self.cc_is_valid:
             cc_json = []
             for i, a in enumerate(self.cc_allocs):
                 cc_id = next((c["id"] for c in self.cost_centers if c["name"] == a["name"]), None)
                 cc_json.append({"id": cc_id, "name": a["name"], "pct": float(a["pct"])})
-                if i < 23: cc_flat[f"cs_{i+1}_pct"] = float(a["pct"])
 
         # Linked transactions
         linked_json = list(self.linked_txn_srs) if self.linked_txn_srs else None
@@ -594,7 +592,6 @@ class ICJEAddState(rx.State):
                 "credit": cr,
                 "linked_transaction_number": linked_json,
                 "cost_center_allocation": cc_json,
-                **cc_flat,
             }
             rows.append(row)
 

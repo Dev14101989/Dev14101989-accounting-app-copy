@@ -124,17 +124,13 @@ class BankAddState(rx.State):
         try: cc_allocs = json.loads(row.get("cc_json", "[]"))
         except: cc_allocs = None
         cc_json = cc_allocs if cc_allocs else None
-        cc_flat = {}
-        if cc_allocs:
-            for i, a in enumerate(cc_allocs):
-                if i < 23: cc_flat[f"cs_{i+1}_pct"] = float(a.get("pct", 0))
 
         shared = {
             "sr_number": sr_number, "transaction_type": txn_type,
             "date": db_date, "entity_id": entity_id, "period": row["period"],
             "narration": row["narration"] or None, "document_link": row["doc_link"] or None,
             "bank_txn_ref": f"MANUAL-{sr_number}", "bank_source": "Manual", "bank_status": "Cleared",
-            "cost_center_allocation": cc_json, **cc_flat,
+            "cost_center_allocation": cc_json,
         }
 
         # Double entry: Receipt = Dr Bank, Cr GL; Payment = Dr GL, Cr Bank

@@ -56,11 +56,11 @@ def is_period_locked(txn_period: str, closed_period: str) -> bool:
 
 
 def get_close_settings(client, entity_id: int) -> dict:
-    """Fetch close settings for one entity. Returns {closed_date, closed_period}."""
+    """Fetch close settings for one entity from entity table. Returns {closed_date, closed_period}."""
     try:
-        res = client.table("entity_close_settings").select(
+        res = client.table("entity").select(
             "closed_date, closed_period"
-        ).eq("entity_id", entity_id).limit(1).execute()
+        ).eq("id", entity_id).limit(1).execute()
         if res.data:
             return {
                 "closed_date": res.data[0].get("closed_date") or "",
@@ -72,13 +72,13 @@ def get_close_settings(client, entity_id: int) -> dict:
 
 
 def get_all_close_settings(client) -> dict:
-    """Fetch close settings for all entities. Returns {entity_id: {closed_date, closed_period}}."""
+    """Fetch close settings for all entities from entity table. Returns {entity_id: {closed_date, closed_period}}."""
     try:
-        res = client.table("entity_close_settings").select(
-            "entity_id, closed_date, closed_period"
+        res = client.table("entity").select(
+            "id, closed_date, closed_period"
         ).execute()
         return {
-            r["entity_id"]: {
+            r["id"]: {
                 "closed_date": r.get("closed_date") or "",
                 "closed_period": r.get("closed_period") or "",
             }

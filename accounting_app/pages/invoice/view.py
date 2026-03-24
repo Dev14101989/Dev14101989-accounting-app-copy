@@ -39,6 +39,12 @@ class InvViewState(rx.State):
 
     # GL Impact rows (all rows including auto-generated)
     gl_rows: list[dict] = []
+
+    # Invoice-level TDS/ded derived from GL rows
+    inv_tds: float = 0.0
+    inv_ded: float = 0.0
+    inv_net: float = 0.0
+    ded_rows: list[dict] = []
     show_gl_impact: bool = False
 
     # Cost center
@@ -186,35 +192,60 @@ class InvViewState(rx.State):
             if gl_name in gl_skip:
                 continue
             cr = float(r.get("credit", 0) or 0)
-            if cr <= 0:
-                continue
             base = float(r.get("amount_base_currency", 0) or 0)
             basic_inr = float(r.get("basic_amount_inr", 0) or 0)
-            gst_amt = float(r.get("gst_amount", 0) or 0)
-            gross = float(r.get("gross_amount", 0) or 0)
-            tds = float(r.get("tds_amount", 0) or 0)
-            ded = float(r.get("other_deduction", 0) or 0)
-            net = float(r.get("net_amount", 0) or 0)
+            if cr <= 0 or basic_inr <= 0:
+                continue
+            cgst_r = float(r.get("cgst_rate", 0) or 0)
+            sgst_r = float(r.get("sgst_rate", 0) or 0)
+            igst_r = float(r.get("igst_rate", 0) or 0)
+            gst_amt = basic_inr * (cgst_r + sgst_r + igst_r) / 100
+            gross = basic_inr + gst_amt
             lines.append({
                 "gl_name": gl_name,
                 "base_amt": base,
                 "basic_inr": basic_inr,
                 "gst_amt": gst_amt,
                 "gross_amt": gross,
-                "tds_amt": tds,
-                "ded_amt": ded,
-                "net_amt": net,
                 "base_fmt": fmt_inr(base),
                 "basic_inr_fmt": fmt_inr(basic_inr),
                 "gst_fmt": fmt_inr(gst_amt),
                 "gross_fmt": fmt_inr(gross),
-                "tds_fmt": fmt_inr(tds) if tds > 0 else "",
-                "ded_fmt": fmt_inr(ded) if ded > 0 else "",
-                "net_fmt": fmt_inr(net),
-                "has_tds": "yes" if tds > 0 else "no",
-                "has_ded": "yes" if ded > 0 else "no",
             })
         self.lines = lines
+
+        # Derive invoice-level TDS, deductions, net from GL rows
+        customer_name = self.customer_name
+        line_gl_names = {l["gl_name"] for l in lines}
+        self.inv_tds = sum(r["debit"] for r in gl_rows if r["gl_name"] == "TDS Receivable")
+        self.inv_net = sum(r["debit"] for r in gl_rows if r["gl_name"] == customer_name)
+        # Deductions: rows not in skip set, not customer, not revenue lines
+        ded_skip = gl_skip | {customer_name} | line_gl_names
+        ded_total = 0.0
+        for r in gl_rows:
+            if r["gl_name"] in ded_skip:
+                continue
+            if r["debit"] > 0:
+                ded_total += r["debit"]
+            elif r["credit"] > 0:
+                ded_total -= r["credit"]
+        self.inv_ded = ded_total
+
+        # Build deduction detail rows
+        ded_detail = []
+        for r in rows:
+            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
+            if gl_name in ded_skip:
+                continue
+            dr = float(r.get("debit", 0) or 0)
+            cr = float(r.get("credit", 0) or 0)
+            bi = float(r.get("basic_amount_inr", 0) or 0)
+            if dr > 0:
+                ded_detail.append({"gl_name": gl_name, "amount_fmt": fmt_inr(dr), "is_negative": "no"})
+            elif cr > 0 and bi <= 0:
+                ded_detail.append({"gl_name": gl_name, "amount_fmt": fmt_inr(cr), "is_negative": "yes"})
+        self.ded_rows = ded_detail
+
         self.load_message = ""
 
     def toggle_gl_impact(self):
@@ -269,33 +300,15 @@ class InvViewState(rx.State):
 
     @rx.var
     def total_tds(self) -> float:
-        t = 0.0
-        for l in self.lines:
-            try:
-                t += float(l["tds_amt"]) if l["tds_amt"] else 0
-            except Exception:
-                pass
-        return t
+        return self.inv_tds
 
     @rx.var
     def total_ded(self) -> float:
-        t = 0.0
-        for l in self.lines:
-            try:
-                t += float(l["ded_amt"]) if l["ded_amt"] else 0
-            except Exception:
-                pass
-        return t
+        return self.inv_ded
 
     @rx.var
     def total_net(self) -> float:
-        t = 0.0
-        for l in self.lines:
-            try:
-                t += float(l["net_amt"]) if l["net_amt"] else 0
-            except Exception:
-                pass
-        return t
+        return self.inv_net
 
     @rx.var
     def total_base_fmt(self) -> str:
@@ -315,19 +328,23 @@ class InvViewState(rx.State):
 
     @rx.var
     def total_tds_fmt(self) -> str:
-        return fmt_inr(self.total_tds)
+        return fmt_inr(self.inv_tds) if self.inv_tds > 0 else ""
 
     @rx.var
     def total_ded_fmt(self) -> str:
-        return fmt_inr(self.total_ded)
+        return fmt_inr(abs(self.inv_ded)) if abs(self.inv_ded) > 0.01 else ""
+
+    @rx.var
+    def has_deductions(self) -> bool:
+        return len(self.ded_rows) > 0
 
     @rx.var
     def total_net_fmt(self) -> str:
-        return fmt_inr(self.total_net)
+        return fmt_inr(self.inv_net)
 
     @rx.var
     def net_amount_words(self) -> str:
-        return num_to_words(self.total_net)
+        return num_to_words(self.inv_net)
 
     @rx.var
     def gl_total_debit(self) -> float:
@@ -451,26 +468,6 @@ def _view_line_row(line: dict, index: int) -> rx.Component:
             rx.text("\u20b9 ", line["gross_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace"),
             text_align="right",
         ),
-        rx.table.cell(
-            rx.cond(
-                line["has_tds"] == "yes",
-                rx.text("\u20b9 ", line["tds_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace"),
-                rx.text("\u2014", color="#D1D5DB"),
-            ),
-            text_align="right",
-        ),
-        rx.table.cell(
-            rx.cond(
-                line["has_ded"] == "yes",
-                rx.text("\u20b9 ", line["ded_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace"),
-                rx.text("\u2014", color="#D1D5DB"),
-            ),
-            text_align="right",
-        ),
-        rx.table.cell(
-            rx.text("\u20b9 ", line["net_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="600"),
-            text_align="right",
-        ),
     )
 
 
@@ -497,6 +494,20 @@ def _gl_impact_row(row: dict, index: int) -> rx.Component:
                 rx.text("\u2014", color="#D1D5DB"),
             ),
             text_align="right",
+        ),
+    )
+
+
+def _ded_detail_row(d: dict, index: int) -> rx.Component:
+    return rx.table.row(
+        rx.table.cell(rx.text(d["gl_name"], font_size="13px", font_weight="500")),
+        rx.table.cell(rx.text("\u20b9 ", d["amount_fmt"], font_size="13px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right"),
+        rx.table.cell(
+            rx.cond(d["is_negative"] == "yes",
+                rx.text("Credit", font_size="11px", color="#059669"),
+                rx.text("Debit", font_size="11px", color="#E5484D"),
+            ),
+            width="80px",
         ),
     )
 
@@ -673,9 +684,6 @@ def inv_view_page() -> rx.Component:
                                 rx.table.column_header_cell("Basic INR", min_width="110px", text_align="right"),
                                 rx.table.column_header_cell("GST Amount", min_width="110px", text_align="right"),
                                 rx.table.column_header_cell("Gross", min_width="110px", text_align="right"),
-                                rx.table.column_header_cell("TDS", min_width="100px", text_align="right"),
-                                rx.table.column_header_cell("Deduction", min_width="100px", text_align="right"),
-                                rx.table.column_header_cell("Net Amount", min_width="120px", text_align="right"),
                             ),
                         ),
                         rx.table.body(
@@ -701,6 +709,14 @@ def inv_view_page() -> rx.Component:
                         rx.text("TDS: \u20b9 ", InvViewState.total_tds_fmt, font_weight="600", font_size="12px", font_family="'JetBrains Mono', monospace"),
                         text_align="right", min_width="100px",
                     ),
+                    rx.cond(
+                        InvViewState.has_deductions,
+                        rx.box(
+                            rx.text("Ded: \u20b9 ", InvViewState.total_ded_fmt, font_weight="600", font_size="12px", font_family="'JetBrains Mono', monospace", color="#E5484D"),
+                            text_align="right", min_width="100px",
+                        ),
+                        rx.fragment(),
+                    ),
                     rx.box(
                         rx.text("Net: \u20b9 ", InvViewState.total_net_fmt, font_weight="700", font_size="13px", font_family="'JetBrains Mono', monospace", color=ACCENT),
                         text_align="right", min_width="140px",
@@ -715,6 +731,40 @@ def inv_view_page() -> rx.Component:
                 ),
                 bg="white", border_radius="10px", border="1px solid #E2E5EB",
                 box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+            ),
+
+            # ── Other Deductions (conditional) ──
+            rx.cond(
+                InvViewState.has_deductions,
+                rx.box(
+                    rx.hstack(
+                        rx.text("OTHER DEDUCTIONS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"),
+                        padding="14px 24px", border_bottom="1px solid #E2E5EB",
+                    ),
+                    rx.box(
+                        rx.table.root(
+                            rx.table.header(rx.table.row(
+                                rx.table.column_header_cell("GL Account"),
+                                rx.table.column_header_cell("Amount (\u20b9)", text_align="right"),
+                                rx.table.column_header_cell("Type", width="80px"),
+                            )),
+                            rx.table.body(
+                                rx.foreach(InvViewState.ded_rows, lambda d, idx: _ded_detail_row(d, idx)),
+                            ),
+                            width="100%",
+                        ),
+                        padding="0 24px 16px",
+                    ),
+                    rx.hstack(
+                        rx.text("Total Deductions:", font_weight="700", font_size="13px"),
+                        rx.spacer(),
+                        rx.text("\u20b9 ", InvViewState.total_ded_fmt, font_weight="700", font_family="'JetBrains Mono', monospace", color="#E5484D"),
+                        padding="12px 24px", border_top="1px solid #E2E5EB", bg="#F7F8FA",
+                    ),
+                    bg="white", border_radius="10px", border="1px solid #E2E5EB",
+                    box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden",
+                ),
+                rx.fragment(),
             ),
 
             # ── GL Impact (toggle) ──

@@ -54,8 +54,8 @@ class InvEditState(rx.State):
 
     lines: list[dict] = []
     next_line_id: int = 100
+    tds_amount: str = ""
     show_ded_modal: bool = False
-    ded_line_id: int = 0
     ded_items: list[dict] = []
     show_gl_impact: bool = False
     cc_allocs: list[dict] = []
@@ -79,7 +79,7 @@ class InvEditState(rx.State):
     edit_period_locked: bool = False
 
     def _new_line(self, lid: int) -> dict:
-        return {"id": lid, "gl_name": "", "base_amt": "", "tds_amt": "", "ded_json": "[]", "ded_total": "0", "has_ded": "no"}
+        return {"id": lid, "gl_name": "", "base_amt": ""}
 
     def load_data(self):
         client = get_client()
@@ -95,11 +95,8 @@ class InvEditState(rx.State):
         self.sr_number = sr; self._load_inv(client, sr)
 
     def _load_inv(self, client, sr: str):
-        res = client.table("transactions_data").select("*, entity:entity_id(name), gl:gl_id(name)").eq("sr_number", sr).eq("transaction_type", "Invoice").gt("credit", 0).execute()
+        res = client.table("transactions_data").select("*, entity:entity_id(name), gl:gl_id(name)").eq("sr_number", sr).eq("transaction_type", "Invoice").execute()
         rows = res.data or []
-        if not rows:
-            res2 = client.table("transactions_data").select("*, entity:entity_id(name), gl:gl_id(name)").eq("sr_number", sr).eq("transaction_type", "Invoice").execute()
-            rows = res2.data or []
         if not rows: self.save_message = f"Error: {sr} not found"; return
         first = rows[0]
         ent = first["entity"]["name"] if first.get("entity") and isinstance(first["entity"], dict) else ""
@@ -125,16 +122,42 @@ class InvEditState(rx.State):
         cc = first.get("cost_center_allocation")
         self.cc_allocs = [{"name": a.get("name", ""), "pct": str(a.get("pct", ""))} for a in cc] if cc and isinstance(cc, list) else [{"name": "", "pct": ""}]
         gl_skip = {"GST Output CGST", "GST Output SGST", "GST Output IGST", "TDS Receivable", "Other Deductions", "Discount Given"}
-        lid = 1; lines = []
+        lid = 1; lines = []; line_gls = set()
         for r in rows:
             gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
             if gl_name in gl_skip: continue
-            if float(r.get("credit", 0) or 0) <= 0: continue
-            da = float(r.get("other_deduction", 0) or 0)
-            lines.append({"id": lid, "gl_name": gl_name, "base_amt": str(r.get("amount_base_currency", "") or ""), "tds_amt": str(r.get("tds_amount", "") or ""), "ded_json": "[]", "ded_total": fmt_inr(da) if da else "0", "has_ded": "yes" if da else "no"})
+            if gl_name == self.customer_name: continue
+            cr = float(r.get("credit", 0) or 0)
+            basic_inr_check = float(r.get("basic_amount_inr", 0) or 0)
+            if cr <= 0 or basic_inr_check <= 0: continue
+            lines.append({"id": lid, "gl_name": gl_name, "base_amt": str(r.get("amount_base_currency", "") or "")})
+            line_gls.add(gl_name)
             lid += 1
         if not lines: lines = [self._new_line(1)]; lid = 2
         self.lines = lines; self.next_line_id = lid; self.save_message = ""
+        # Extract TDS from TDS Receivable GL row
+        for r in rows:
+            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
+            if gl_name == "TDS Receivable":
+                debit_amt = float(r.get("debit", 0) or 0)
+                self.tds_amount = str(debit_amt) if debit_amt else ""
+                break
+        # Extract deductions: rows not in gl_skip, not customer, not revenue lines, with debit > 0
+        ded_items = []
+        for r in rows:
+            gl_name = r["gl"]["name"] if r.get("gl") and isinstance(r["gl"], dict) else ""
+            if gl_name in gl_skip: continue
+            if gl_name == self.customer_name: continue
+            if gl_name in line_gls: continue
+            debit_amt = float(r.get("debit", 0) or 0)
+            credit_amt = float(r.get("credit", 0) or 0)
+            basic_inr_check = float(r.get("basic_amount_inr", 0) or 0)
+            if debit_amt > 0:
+                ded_items.append({"gl_name": gl_name, "name": gl_name, "amount": str(debit_amt)})
+            elif credit_amt > 0 and basic_inr_check <= 0:
+                # Negative deduction (saved as credit row)
+                ded_items.append({"gl_name": gl_name, "name": gl_name, "amount": str(-credit_amt)})
+        self.ded_items = ded_items
         entity_id = next((e["id"] for e in self.entities if e["name"] == self.entity_name), None)
         if entity_id:
             cs = get_close_settings(client, entity_id)
@@ -294,28 +317,20 @@ class InvEditState(rx.State):
         if len(self.lines) > 1: self.lines = [l for l in self.lines if l["id"] != lid]
     def update_line_gl(self, lid: int, v: str): self.lines = [{**l, "gl_name": v} if l["id"] == lid else l for l in self.lines]
     def update_line_base(self, lid: int, v: str): self.lines = [{**l, "base_amt": v} if l["id"] == lid else l for l in self.lines]
-    def update_line_tds(self, lid: int, v: str): self.lines = [{**l, "tds_amt": v} if l["id"] == lid else l for l in self.lines]
+    def set_tds_amount(self, v: str): self.tds_amount = v
 
     # Deduction
-    def open_ded_modal(self, line_id: int):
-        self.ded_line_id = line_id
-        for l in self.lines:
-            if l["id"] == line_id:
-                try: self.ded_items = json.loads(l.get("ded_json", "[]"))
-                except: self.ded_items = []
-                break
-        if not self.ded_items: self.ded_items = [{"gl_name": "", "name": "", "amount": ""}]
+    def open_ded_modal(self):
+        if not self.ded_items:
+            self.ded_items = [{"gl_name": "", "name": "", "amount": ""}]
         self.show_ded_modal = True
     def close_ded_modal(self): self.show_ded_modal = False
     def save_ded_modal(self):
-        total = 0.0; clean = []
+        clean = []
         for d in self.ded_items:
             if d.get("name") or d.get("amount") or d.get("gl_name"):
                 clean.append(d)
-                try: total += float(d["amount"]) if d["amount"] else 0
-                except: pass
-        ded_json = json.dumps(clean) if clean else "[]"
-        self.lines = [{**l, "ded_json": ded_json, "ded_total": fmt_inr(total) if total != 0 else "0", "has_ded": "yes" if total != 0 else "no"} if l["id"] == self.ded_line_id else l for l in self.lines]
+        self.ded_items = clean if clean else []
         self.show_ded_modal = False
     def add_ded_row(self): self.ded_items = self.ded_items + [{"gl_name": "", "name": "", "amount": ""}]
     def remove_ded_row(self, idx: int): self.ded_items = [d for i, d in enumerate(self.ded_items) if i != idx]
@@ -378,69 +393,98 @@ class InvEditState(rx.State):
     def _calc_line(self, l: dict) -> dict:
         try: base = float(l["base_amt"]) if l["base_amt"] else 0
         except: base = 0
-        try: tds = float(l["tds_amt"]) if l["tds_amt"] else 0
-        except: tds = 0
-        try: ded = sum(float(d["amount"]) for d in json.loads(l.get("ded_json", "[]")) if d.get("amount"))
-        except: ded = 0
-        bi = base * self.rate; ga = bi * self.gst_pct / 100; gr = bi + ga; net = gr - tds - ded
-        return {"basic_inr": bi, "gst_amt": ga, "gross": gr, "tds": tds, "ded": ded, "net": net, "base": base}
+        bi = base * self.rate; ga = bi * self.gst_pct / 100; gr = bi + ga
+        return {"basic_inr": bi, "gst_amt": ga, "gross": gr, "base": base}
 
     def _collect_ded_by_gl(self) -> dict:
         by_gl: dict = {}
-        for l in self.lines:
-            try: deds = json.loads(l.get("ded_json", "[]"))
-            except: deds = []
-            for d in deds:
-                try: amt = float(d["amount"]) if d.get("amount") else 0
-                except: amt = 0
-                if amt == 0: continue
-                gl = d.get("gl_name", "") or "Other Deductions"
-                by_gl[gl] = by_gl.get(gl, 0) + amt
+        for d in self.ded_items:
+            try: amt = float(d["amount"]) if d.get("amount") else 0
+            except: amt = 0
+            if amt == 0: continue
+            gl = d.get("gl_name", "") or "Other Deductions"
+            by_gl[gl] = by_gl.get(gl, 0) + amt
         return by_gl
     @rx.var
     def line_calcs(self) -> list[dict]:
-        return [{"basic_inr_fmt": fmt_inr(c["basic_inr"]) if c["basic_inr"] else "", "gst_fmt": fmt_inr(c["gst_amt"]) if c["gst_amt"] else "", "gross_fmt": fmt_inr(c["gross"]) if c["gross"] else "", "tds_fmt": fmt_inr(c["tds"]) if c["tds"] else "", "net_fmt": fmt_inr(c["net"]) if c["net"] else ""} for c in [self._calc_line(l) for l in self.lines]]
+        return [{"basic_inr_fmt": fmt_inr(c["basic_inr"]) if c["basic_inr"] else "", "gst_fmt": fmt_inr(c["gst_amt"]) if c["gst_amt"] else "", "gross_fmt": fmt_inr(c["gross"]) if c["gross"] else ""} for c in [self._calc_line(l) for l in self.lines]]
     @rx.var
     def totals(self) -> dict:
-        basic = gst = gross = tds = ded = net = 0.0
+        basic = gst = gross = 0.0
         for l in self.lines:
-            c = self._calc_line(l); basic += c["basic_inr"]; gst += c["gst_amt"]; gross += c["gross"]; tds += c["tds"]; ded += c["ded"]; net += c["net"]
-        return {"basic": fmt_inr(basic), "gst": fmt_inr(gst), "gross": fmt_inr(gross), "tds": fmt_inr(tds), "ded": fmt_inr(ded), "net": fmt_inr(net), "net_raw": net}
+            c = self._calc_line(l); basic += c["basic_inr"]; gst += c["gst_amt"]; gross += c["gross"]
+        return {"basic": fmt_inr(basic), "gst": fmt_inr(gst), "gross": fmt_inr(gross), "gross_raw": gross}
     @rx.var
-    def net_words(self) -> str: return num_to_words(self.totals["net_raw"])
+    def total_tds(self) -> float:
+        try: return float(self.tds_amount) if self.tds_amount else 0
+        except: return 0
+    @rx.var
+    def total_ded(self) -> float:
+        t = 0.0
+        for d in self.ded_items:
+            try: t += float(d["amount"]) if d.get("amount") else 0
+            except: pass
+        return t
+    @rx.var
+    def total_ded_fmt(self) -> str: return fmt_inr(self.total_ded)
+    @rx.var
+    def net_amount_raw(self) -> float:
+        return self.totals["gross_raw"] - self.total_tds - self.total_ded
+    @rx.var
+    def net_amount_fmt(self) -> str: return fmt_inr(self.net_amount_raw)
+    @rx.var
+    def has_ded(self) -> bool: return self.total_ded != 0
+    @rx.var
+    def excluded_ded_gls(self) -> list[str]:
+        excluded = {"GST Output CGST", "GST Output SGST", "GST Output IGST", "TDS Receivable"}
+        if self.customer_name:
+            excluded.add(self.customer_name)
+        for l in self.lines:
+            if l.get("gl_name"):
+                excluded.add(l["gl_name"])
+        return list(excluded)
+    @rx.var
+    def ded_gl_name_list(self) -> list[str]:
+        excluded = set(self.excluded_ded_gls)
+        return [g["name"] for g in self.gl_accounts if g["name"] not in excluded]
+    @rx.var
+    def net_words(self) -> str: return num_to_words(self.net_amount_raw)
     @rx.var
     def gl_impact_entries(self) -> list[dict]:
         if not self.customer_name: return []
-        entries = []; tb = tt = td = tn = 0.0
+        entries = []; tb = 0.0
         cr = float(self.cgst_rate) if self.cgst_rate else 0; sr_ = float(self.sgst_rate) if self.sgst_rate else 0; ir = float(self.igst_rate) if self.igst_rate else 0
         for l in self.lines:
             c = self._calc_line(l)
             if c["base"] == 0: continue
-            entries.append({"gl": l["gl_name"], "dr": "", "cr": fmt_inr(c["basic_inr"]), "is_dr": "no"}); tb += c["basic_inr"]; tt += c["tds"]; td += c["ded"]; tn += c["net"]
+            entries.append({"gl": l["gl_name"], "dr": "", "cr": fmt_inr(c["basic_inr"]), "is_dr": "no"}); tb += c["basic_inr"]
         tc = tb * cr / 100; ts = tb * sr_ / 100; ti = tb * ir / 100
         if tc > 0: entries.append({"gl": "GST Output CGST", "dr": "", "cr": fmt_inr(tc), "is_dr": "no"})
         if ts > 0: entries.append({"gl": "GST Output SGST", "dr": "", "cr": fmt_inr(ts), "is_dr": "no"})
         if ti > 0: entries.append({"gl": "GST Output IGST", "dr": "", "cr": fmt_inr(ti), "is_dr": "no"})
+        tt = self.total_tds
         if tt > 0: entries.append({"gl": "TDS Receivable" + (f" ({self.tds_section})" if self.tds_section else ""), "dr": fmt_inr(tt), "cr": "", "is_dr": "yes"})
         ded_by_gl = self._collect_ded_by_gl()
         for gl_name, amt in ded_by_gl.items():
             if amt > 0: entries.append({"gl": gl_name, "dr": fmt_inr(amt), "cr": "", "is_dr": "yes"})
             elif amt < 0: entries.append({"gl": gl_name, "dr": "", "cr": fmt_inr(abs(amt)), "is_dr": "no"})
-        entries.append({"gl": self.customer_name + " (Debtor)", "dr": fmt_inr(tn), "cr": "", "is_dr": "yes"})
+        net = self.net_amount_raw
+        entries.append({"gl": self.customer_name + " (Debtor)", "dr": fmt_inr(net), "cr": "", "is_dr": "yes"})
         return entries
     @rx.var
     def gl_impact_total_dr(self) -> str:
-        tb = tt = td = tn = 0.0
-        for l in self.lines:
-            c = self._calc_line(l); tb += c["basic_inr"]; tt += c["tds"]; td += c["ded"]; tn += c["net"]
-        return fmt_inr(tn + tt + (td if td > 0 else 0))
+        net = self.net_amount_raw
+        total_tds = self.total_tds
+        total_ded = self.total_ded
+        return fmt_inr(net + total_tds + (total_ded if total_ded > 0 else 0))
     @rx.var
     def gl_impact_total_cr(self) -> str:
-        tb = td = 0.0
-        cr = float(self.cgst_rate) if self.cgst_rate else 0; sr_ = float(self.sgst_rate) if self.sgst_rate else 0; ir = float(self.igst_rate) if self.igst_rate else 0
-        for l in self.lines:
-            c = self._calc_line(l); tb += c["basic_inr"]; td += c["ded"]
-        return fmt_inr(tb + tb * (cr + sr_ + ir) / 100 + (abs(td) if td < 0 else 0))
+        tb = sum(self._calc_line(l)["basic_inr"] for l in self.lines)
+        cr = float(self.cgst_rate) if self.cgst_rate else 0
+        sr_ = float(self.sgst_rate) if self.sgst_rate else 0
+        ir = float(self.igst_rate) if self.igst_rate else 0
+        total_ded = self.total_ded
+        return fmt_inr(tb + tb * (cr + sr_ + ir) / 100 + (abs(total_ded) if total_ded < 0 else 0))
     @rx.var
     def linked_count(self) -> int: return len(self.linked_txn_srs)
     @rx.var
@@ -556,32 +600,36 @@ class InvEditState(rx.State):
         customer_gl_id = self._find_gl_id(self.customer_name)
         cgst_gl_id = self._find_gl_id("GST Output CGST"); sgst_gl_id = self._find_gl_id("GST Output SGST"); igst_gl_id = self._find_gl_id("GST Output IGST"); tds_gl_id = self._find_gl_id("TDS Receivable")
         if not customer_gl_id: self.save_message = "Error: Customer GL not found"; self.is_saving = False; return
-        cc_json = None; cc_flat = {}
+        cc_json = None
         if self.cc_is_valid:
             cc_json = []
             for i, a in enumerate(self.cc_allocs):
                 cc_id = next((c["id"] for c in self.cost_centers if c["name"] == a["name"]), None)
-                cc_json.append({"id": cc_id, "name": a["name"], "pct": float(a["pct"])}); (cc_flat.__setitem__(f"cs_{i+1}_pct", float(a["pct"])) if i < 23 else None)
+                cc_json.append({"id": cc_id, "name": a["name"], "pct": float(a["pct"])})
         linked = list(self.linked_txn_srs) if self.linked_txn_srs else None
         r = self.rate; cgst_r = float(self.cgst_rate) if self.cgst_rate else 0; sgst_r = float(self.sgst_rate) if self.sgst_rate else 0; igst_r = float(self.igst_rate) if self.igst_rate else 0
-        shared = {"sr_number": self.sr_number, "transaction_type": "Invoice", "date": db_date, "entity_id": entity_id, "period": self.period, "narration": self.narration or None, "document_number": self.document_number or None, "document_link": self.document_link or None, "is_draft": as_draft, "gst_invoice_number": self.sr_number, "currency": self.currency, "exchange_rate": r, "cgst_rate": cgst_r, "sgst_rate": sgst_r, "igst_rate": igst_r, "tds_section": self.tds_section or None, "linked_transaction_number": linked, "is_void": self.is_void == "Yes", "void_comment": self.void_comment or None, "void_date": db_void_date, "cost_center_allocation": cc_json, **cc_flat}
+        shared = {"sr_number": self.sr_number, "transaction_type": "Invoice", "date": db_date, "entity_id": entity_id, "period": self.period, "narration": self.narration or None, "document_number": self.document_number or None, "document_link": self.document_link or None, "is_draft": as_draft, "gst_invoice_number": self.sr_number, "currency": self.currency, "exchange_rate": r, "cgst_rate": cgst_r, "sgst_rate": sgst_r, "igst_rate": igst_r, "tds_section": self.tds_section or None, "linked_transaction_number": linked, "is_void": self.is_void == "Yes", "void_comment": self.void_comment or None, "void_date": db_void_date, "cost_center_allocation": cc_json}
         try: client.table("transactions_data").delete().eq("sr_number", self.sr_number).eq("transaction_type", "Invoice").execute()
         except Exception as e: self.save_message = f"Error: {str(e)[:80]}"; self.is_saving = False; return
-        rows = []; tb = tt = td = tn = 0.0
+        rows = []; tb = 0.0
         for l in self.lines:
             c = self._calc_line(l)
             if c["base"] == 0: continue
             gl_id = self._find_gl_id(l["gl_name"])
             if not gl_id: continue
-            rows.append({**shared, "gl_id": gl_id, "name": self.customer_name, "debit": 0, "credit": c["basic_inr"], "amount_base_currency": c["base"], "basic_amount_inr": c["basic_inr"], "cgst_amount": c["basic_inr"] * cgst_r / 100, "sgst_amount": c["basic_inr"] * sgst_r / 100, "igst_amount": c["basic_inr"] * igst_r / 100, "gst_amount": c["gst_amt"], "gross_amount": c["gross"], "tds_amount": c["tds"], "other_deduction": c["ded"], "net_amount": c["net"]})
-            tb += c["basic_inr"]; tt += c["tds"]; td += c["ded"]; tn += c["net"]
+            rows.append({**shared, "gl_id": gl_id, "name": self.customer_name, "debit": 0, "credit": c["basic_inr"], "amount_base_currency": c["base"], "basic_amount_inr": c["basic_inr"]})
+            tb += c["basic_inr"]
         if not rows: self.save_message = "Error: No valid lines"; self.is_saving = False; return
         tc = tb * cgst_r / 100; ts = tb * sgst_r / 100; ti = tb * igst_r / 100
         if tc > 0 and cgst_gl_id: rows.append({**shared, "gl_id": cgst_gl_id, "name": "GST Output CGST", "debit": 0, "credit": round(tc, 2)})
         if ts > 0 and sgst_gl_id: rows.append({**shared, "gl_id": sgst_gl_id, "name": "GST Output SGST", "debit": 0, "credit": round(ts, 2)})
         if ti > 0 and igst_gl_id: rows.append({**shared, "gl_id": igst_gl_id, "name": "GST Output IGST", "debit": 0, "credit": round(ti, 2)})
-        if tt > 0 and tds_gl_id: rows.append({**shared, "gl_id": tds_gl_id, "name": "TDS Receivable", "debit": round(tt, 2), "credit": 0})
-        rows.append({**shared, "gl_id": customer_gl_id, "name": self.customer_name, "debit": round(tn, 2), "credit": 0})
+        total_tds = self.total_tds
+        total_ded = self.total_ded
+        total_gross = tb + tc + ts + ti
+        total_net = total_gross - total_tds - total_ded
+        if total_tds > 0 and tds_gl_id: rows.append({**shared, "gl_id": tds_gl_id, "name": "TDS Receivable", "debit": round(total_tds, 2), "credit": 0})
+        rows.append({**shared, "gl_id": customer_gl_id, "name": self.customer_name, "debit": round(total_net, 2), "credit": 0})
         ded_by_gl = self._collect_ded_by_gl()
         for ded_gl_name, ded_amt in ded_by_gl.items():
             if ded_amt == 0: continue
@@ -611,15 +659,12 @@ def _edit_line_row(item: dict, calc: dict, index: int) -> rx.Component:
         rx.table.cell(rx.input(value=item["base_amt"], placeholder="0.00", on_change=lambda v: InvEditState.update_line_base(item["id"], v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}, disabled=InvEditState.edit_date_locked | InvEditState.edit_period_locked), min_width="100px"),
         rx.table.cell(rx.text(calc["basic_inr_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#6B7280"), text_align="right", min_width="100px"),
         rx.table.cell(rx.text(calc["gst_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", color="#6B7280"), text_align="right", min_width="90px"),
-        rx.table.cell(rx.text(calc["gross_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="500"), text_align="right", min_width="100px"),
-        rx.table.cell(rx.input(value=item["tds_amt"], placeholder="0.00", on_change=lambda v: InvEditState.update_line_tds(item["id"], v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}, disabled=InvEditState.edit_date_locked | InvEditState.edit_period_locked), min_width="90px"),
-        rx.table.cell(rx.button(rx.cond(item["has_ded"] == "yes", rx.text("₹ ", item["ded_total"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Set...", font_size="12px", color="#9CA3AF")), on_click=InvEditState.open_ded_modal(item["id"]), variant=rx.cond(item["has_ded"] == "yes", "soft", "outline"), color_scheme=rx.cond(item["has_ded"] == "yes", "blue", "gray"), size="1", disabled=InvEditState.edit_date_locked | InvEditState.edit_period_locked), text_align="center", min_width="90px"),
-        rx.table.cell(rx.text(calc["net_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="600", color="#4F6EF7"), text_align="right", min_width="110px"),
+        rx.table.cell(rx.text(calc["gross_fmt"], font_size="12px", font_family="'JetBrains Mono', monospace", font_weight="600"), text_align="right", min_width="100px"),
         rx.table.cell(rx.cond(InvEditState.line_count > 1, rx.icon_button(rx.icon("x", size=14), on_click=InvEditState.remove_line(item["id"]), variant="ghost", color_scheme="red", size="1"), rx.fragment()), width="36px", text_align="center"),
     )
 def _edit_ded_row(d: dict, index: int) -> rx.Component:
     return rx.table.row(
-        rx.table.cell(rx.select(InvEditState.gl_name_list, value=d["gl_name"], placeholder="Select GL...", on_change=lambda v: InvEditState.update_ded_gl(index, v), size="2", width="100%")),
+        rx.table.cell(rx.select(InvEditState.ded_gl_name_list, value=d["gl_name"], placeholder="Select GL...", on_change=lambda v: InvEditState.update_ded_gl(index, v), size="2", width="100%")),
         rx.table.cell(rx.input(value=d["name"], placeholder="e.g. Discount", on_change=lambda v: InvEditState.update_ded_name(index, v), size="2")),
         rx.table.cell(rx.input(value=d["amount"], placeholder="0.00", on_change=lambda v: InvEditState.update_ded_amount(index, v), type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace"}), width="120px"),
         rx.table.cell(rx.icon_button(rx.icon("x", size=14), on_click=InvEditState.remove_ded_row(index), variant="ghost", color_scheme="red", size="1"), width="40px", text_align="center"),
@@ -734,9 +779,42 @@ def inv_edit_page() -> rx.Component:
             # Void
             rx.box(rx.text("VOID INFORMATION", font_size="11px", font_weight="700", color=rx.cond(InvEditState.void_active, "#E5484D", "#6B7280"), letter_spacing="0.08em", margin_bottom="16px"), rx.hstack(rx.box(rx.text("Is Void?", font_size="11px", font_weight="600", color="#6B7280"), rx.select(["No", "Yes"], value=InvEditState.is_void, on_change=InvEditState.set_is_void, size="2", margin_top="4px", width="100%"), flex="1"), rx.box(rx.text("Void Comment", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvEditState.void_comment, on_change=InvEditState.set_void_comment, placeholder=rx.cond(InvEditState.void_active, "Reason...", "N/A"), size="2", margin_top="4px", disabled=rx.cond(InvEditState.void_active, False, True)), flex="1.5"), rx.box(rx.text("Void Date", font_size="11px", font_weight="600", color="#6B7280"), rx.input(value=InvEditState.void_date, size="2", margin_top="4px", disabled=True), flex="1"), spacing="4", width="100%"), bg=rx.cond(InvEditState.void_active, "#FFF8F8", "white"), border_radius="10px", border=rx.cond(InvEditState.void_active, "1px solid #FECDD3", "1px solid #E2E5EB"), padding="20px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px"),
             # Lines
-            rx.box(rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=InvEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E2E5EB"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("#", width="36px", text_align="center"), rx.table.column_header_cell("GL Account", min_width="160px"), rx.table.column_header_cell("Amt (Base)", min_width="100px", text_align="right"), rx.table.column_header_cell("Basic INR", min_width="100px", text_align="right"), rx.table.column_header_cell("GST Amt", min_width="90px", text_align="right"), rx.table.column_header_cell("Gross", min_width="100px", text_align="right"), rx.table.column_header_cell("TDS Amt", min_width="90px", text_align="right"), rx.table.column_header_cell("Other Ded.", min_width="90px", text_align="center"), rx.table.column_header_cell("Net Amt", min_width="110px", text_align="right"), rx.table.column_header_cell("", width="36px"))), rx.table.body(rx.foreach(InvEditState.lines, lambda item, idx: _edit_line_row(item, InvEditState.line_calcs[idx], idx))), width="100%"), overflow_x="auto", padding="0 24px 16px"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden"),
+            rx.box(rx.hstack(rx.text("LINE ITEMS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em"), rx.button("+ Add Line", on_click=InvEditState.add_line, variant="ghost", color_scheme="blue", size="1"), justify="between", padding="14px 24px", border_bottom="1px solid #E2E5EB"), rx.box(rx.table.root(rx.table.header(rx.table.row(rx.table.column_header_cell("#", width="36px", text_align="center"), rx.table.column_header_cell("GL Account", min_width="160px"), rx.table.column_header_cell("Amt (Base)", min_width="100px", text_align="right"), rx.table.column_header_cell("Basic INR", min_width="100px", text_align="right"), rx.table.column_header_cell("GST Amt", min_width="90px", text_align="right"), rx.table.column_header_cell("Gross", min_width="100px", text_align="right"), rx.table.column_header_cell("", width="36px"))), rx.table.body(rx.foreach(InvEditState.lines, lambda item, idx: _edit_line_row(item, InvEditState.line_calcs[idx], idx))), width="100%"), overflow_x="auto", padding="0 24px 16px"), bg="white", border_radius="10px", border="1px solid #E2E5EB", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px", overflow="hidden"),
             # Summary
-            rx.box(rx.hstack(rx.text("Basic: ₹ ", InvEditState.totals["basic"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("GST: ₹ ", InvEditState.totals["gst"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Gross: ₹ ", InvEditState.totals["gross"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("TDS: ₹ ", InvEditState.totals["tds"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Ded: ₹ ", InvEditState.totals["ded"], font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Net: ₹ ", InvEditState.totals["net"], font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4F6EF7"), spacing="4"), rx.text("Net in words: ", InvEditState.net_words, font_size="12px", color="#6B7280", font_style="italic", margin_top="8px"), bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px"),
+            rx.box(
+                rx.text("SUMMARY & ADJUSTMENTS", font_size="11px", font_weight="700", color="#6B7280", letter_spacing="0.08em", margin_bottom="12px"),
+                rx.hstack(
+                    rx.text("Basic: ₹ ", InvEditState.totals["basic"], font_size="12px", font_family="'JetBrains Mono', monospace"),
+                    rx.text("GST: ₹ ", InvEditState.totals["gst"], font_size="12px", font_family="'JetBrains Mono', monospace"),
+                    rx.text("Gross: ₹ ", InvEditState.totals["gross"], font_size="12px", font_weight="600", font_family="'JetBrains Mono', monospace"),
+                    spacing="4",
+                ),
+                rx.divider(margin_y="12px"),
+                rx.hstack(
+                    rx.hstack(
+                        rx.text("TDS Amount", font_size="12px", color="#6B7280"),
+                        rx.input(value=InvEditState.tds_amount, on_change=InvEditState.set_tds_amount, placeholder="0.00", type="number", size="2", style={"text_align": "right", "font_family": "'JetBrains Mono', monospace", "max_width": "120px"}, disabled=InvEditState.edit_date_locked & InvEditState.edit_period_locked),
+                        spacing="2", align="center",
+                    ),
+                    rx.hstack(
+                        rx.text("Other Deductions", font_size="12px", color="#6B7280"),
+                        rx.button(
+                            rx.cond(InvEditState.has_ded, rx.text("₹ ", InvEditState.total_ded_fmt, font_size="12px", font_family="'JetBrains Mono', monospace"), rx.text("Set...", font_size="12px", color="#9CA3AF")),
+                            on_click=InvEditState.open_ded_modal,
+                            variant=rx.cond(InvEditState.has_ded, "soft", "outline"),
+                            color_scheme=rx.cond(InvEditState.has_ded, "blue", "gray"),
+                            size="1",
+                            disabled=InvEditState.edit_date_locked & InvEditState.edit_period_locked,
+                        ),
+                        spacing="2", align="center",
+                    ),
+                    rx.spacer(),
+                    rx.text("Net: ₹ ", InvEditState.net_amount_fmt, font_size="14px", font_weight="700", font_family="'JetBrains Mono', monospace", color="#4F6EF7"),
+                    spacing="4", align="center",
+                ),
+                rx.text("Net in words: ", InvEditState.net_words, font_size="12px", color="#6B7280", font_style="italic", margin_top="8px"),
+                bg="white", border_radius="10px", border="1px solid #E2E5EB", padding="16px 24px", box_shadow="0 1px 2px rgba(0,0,0,0.05)", margin_bottom="20px",
+            ),
             # Actions
             rx.hstack(rx.link(rx.button("Back to List", variant="outline", size="2"), href="/invoice/list"), rx.button(rx.icon("eye", size=14), " GL Impact", on_click=InvEditState.open_gl_impact, variant="outline", size="2"), rx.spacer(), rx.button("Save as Draft", on_click=InvEditState.save_draft, variant="outline", size="2", disabled=rx.cond(InvEditState.can_save, False, True) | (InvEditState.edit_date_locked & InvEditState.edit_period_locked)), rx.button("Save", on_click=InvEditState.save_final, size="2", color_scheme="blue", disabled=rx.cond(InvEditState.can_save, False, True) | (InvEditState.edit_date_locked & InvEditState.edit_period_locked)), spacing="3"),
             max_width="1400px", margin="0 auto", padding="24px 28px 60px",

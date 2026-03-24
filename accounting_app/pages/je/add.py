@@ -504,7 +504,6 @@ class JEAddState(rx.State):
             return
 
         cc_json = None
-        cc_flat = {}
         if self.cc_is_valid:
             cc_json = []
             for i, a in enumerate(self.cc_allocs):
@@ -514,8 +513,6 @@ class JEAddState(rx.State):
                         cc_id = c["id"]
                         break
                 cc_json.append({"id": cc_id, "name": a["name"], "pct": float(a["pct"])})
-                if cc_id and i < 23:
-                    cc_flat[f"cs_{i+1}_pct"] = float(a["pct"])
 
         # Linked transactions
         linked_json = list(self.linked_txn_srs) if self.linked_txn_srs else None
@@ -549,7 +546,6 @@ class JEAddState(rx.State):
                 "credit": cr,
                 "cost_center_allocation": cc_json,
                 "linked_transaction_number": linked_json,
-                **cc_flat,
             }
             rows.append(row)
 

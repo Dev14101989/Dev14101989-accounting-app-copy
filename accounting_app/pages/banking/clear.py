@@ -402,10 +402,6 @@ class BankClearState(rx.State):
         try: cc_allocs = json.loads(item.get("sw_cc_json", "[]"))
         except: cc_allocs = None
         cc_json = cc_allocs if cc_allocs else None
-        cc_flat = {}
-        if cc_allocs:
-            for idx, a in enumerate(cc_allocs):
-                if idx < 23: cc_flat[f"cs_{idx+1}_pct"] = float(a.get("pct", 0))
 
         shared = {
             "sr_number": sr_number, "transaction_type": txn_type,
@@ -413,7 +409,7 @@ class BankClearState(rx.State):
             "narration": item["sw_narration"] or item["narration"] or None,
             "document_link": item["sw_doc_link"] or None,
             "bank_txn_ref": item["txn_ref"], "bank_source": "Statement", "bank_status": "Cleared",
-            "cost_center_allocation": cc_json, **cc_flat,
+            "cost_center_allocation": cc_json,
         }
 
         rows = []

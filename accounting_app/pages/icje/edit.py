@@ -242,13 +242,11 @@ class ICJEEditState(rx.State):
             except: pass
 
         cc_json = None
-        cc_flat = {}
         if self.cc_is_valid:
             cc_json = []
             for i, a in enumerate(self.cc_allocs):
                 cc_id = next((c["id"] for c in self.cost_centers if c["name"] == a["name"]), None)
                 cc_json.append({"id": cc_id, "name": a["name"], "pct": float(a["pct"])})
-                if i < 23: cc_flat[f"cs_{i+1}_pct"] = float(a["pct"])
 
         linked = [self.linked_txn.strip()] if self.linked_txn.strip() else None
 
@@ -275,7 +273,7 @@ class ICJEEditState(rx.State):
                 "gl_id": gl_id, "name": l["name"] or None, "debit": dr, "credit": cr,
                 "subsidiary_entity_id": sub_id, "linked_transaction_number": linked,
                 "is_void": self.is_void == "Yes", "void_comment": self.void_comment or None,
-                "void_date": db_void_date, "cost_center_allocation": cc_json, **cc_flat,
+                "void_date": db_void_date, "cost_center_allocation": cc_json,
             })
 
         if not rows:

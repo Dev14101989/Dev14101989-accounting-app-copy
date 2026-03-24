@@ -54,8 +54,7 @@ from accounting_app.pages.masters.gl_type_map import gl_type_map_page
 from accounting_app.pages.masters.gl_subtype_map import gl_subtype_map_page
 from accounting_app.pages.masters.users import users_page
 from accounting_app.pages.masters.user_roles import user_roles_page
-from accounting_app.pages.masters.date_closed import date_closed_page
-from accounting_app.pages.masters.period_closed import period_closed_page
+# date_closed and period_closed merged into entities page
 
 # ── Reports ──
 from accounting_app.pages.reports.trial_balance import trial_balance_page
@@ -128,8 +127,7 @@ app.add_page(gl_type_map_page, route="/masters/gl-type-map", title="GL Type Disp
 app.add_page(gl_subtype_map_page, route="/masters/gl-subtype-map", title="GL SubType Display Map")
 app.add_page(users_page, route="/masters/users", title="User Management")
 app.add_page(user_roles_page, route="/masters/user-roles", title="User Roles")
-app.add_page(date_closed_page, route="/masters/date-closed", title="Date Closed")
-app.add_page(period_closed_page, route="/masters/period-closed", title="Period Closed")
+# date_closed and period_closed pages removed — merged into entities
 
 # Reports
 app.add_page(trial_balance_page, route="/reports/trial-balance", title="Trial Balance")
