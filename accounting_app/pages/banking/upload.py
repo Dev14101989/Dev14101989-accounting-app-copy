@@ -13,6 +13,7 @@ class BankUploadState(rx.State):
     rows: list[dict] = []
     next_id: int = 1
     message: str = ""
+    warnings: list[str] = []
 
     def load_data(self):
         client = get_client()
@@ -21,6 +22,7 @@ class BankUploadState(rx.State):
         self.gl_accounts = (client.table("gl").select("id, name").eq("type", "Bank").order("name").execute()).data or []
         self.rows = []
         self.message = ""
+        self.warnings = []
 
     @rx.var
     def entity_name_list(self) -> list[str]: return [e["name"] for e in self.entities]
@@ -57,25 +59,59 @@ class BankUploadState(rx.State):
         date_idx = next((i for i, h in enumerate(header) if "date" in h), -1)
         ref_idx = next((i for i, h in enumerate(header) if "ref" in h or "utr" in h), -1)
         narr_idx = next((i for i, h in enumerate(header) if "narr" in h or "desc" in h or "particular" in h), -1)
+        withdrawal_idx = next((i for i, h in enumerate(header) if "withdrawal" in h or "withdraw" in h), -1)
+        deposit_idx = next((i for i, h in enumerate(header) if "deposit" in h), -1)
         amt_idx = next((i for i, h in enumerate(header) if "amount" in h or "amt" in h), -1)
-        if amt_idx == -1:
-            self.message = "Could not find Amount column in CSV"
+
+        use_split = withdrawal_idx != -1 or deposit_idx != -1
+        if not use_split and amt_idx == -1:
+            self.message = "Could not find Withdrawal/Deposit or Amount column in CSV"
             return
+
         parsed = []
+        skipped = []
         for i in range(1, len(lines)):
             cols = [c.strip().replace('"', '') for c in lines[i].split(",")]
-            if len(cols) <= amt_idx: continue
-            try: amt = float(cols[amt_idx].replace(",", "")) if cols[amt_idx] else 0
-            except: continue
-            if amt == 0: continue
+            if use_split:
+                try:
+                    w = float(cols[withdrawal_idx].replace(",", "")) if withdrawal_idx >= 0 and withdrawal_idx < len(cols) and cols[withdrawal_idx] else 0.0
+                except: w = 0.0
+                try:
+                    d = float(cols[deposit_idx].replace(",", "")) if deposit_idx >= 0 and deposit_idx < len(cols) and cols[deposit_idx] else 0.0
+                except: d = 0.0
+                if w != 0 and d != 0:
+                    skipped.append(i)
+                    continue
+                if w == 0 and d == 0:
+                    continue
+                amt = -w if w != 0 else d
+            else:
+                if amt_idx >= len(cols): continue
+                try: amt = float(cols[amt_idx].replace(",", "")) if cols[amt_idx] else 0.0
+                except: continue
+                if amt == 0: continue
+
+            date_str = cols[date_idx] if date_idx >= 0 and date_idx < len(cols) else ""
+            if date_str:
+                parts = date_str.split("/")
+                if len(parts) == 3 and len(parts[2]) == 2:
+                    parts[2] = "20" + parts[2]
+                    date_str = "/".join(parts)
+
             parsed.append({
-                "id": self.next_id, "txn_ref": cols[ref_idx] if ref_idx >= 0 else f"ROW-{i}",
-                "date": cols[date_idx] if date_idx >= 0 else "", "narration": cols[narr_idx] if narr_idx >= 0 else "",
-                "amount": str(amt), "status": "pending", "selected": "no",
+                "id": self.next_id,
+                "txn_ref": cols[ref_idx] if ref_idx >= 0 and ref_idx < len(cols) else f"ROW-{i}",
+                "date": date_str,
+                "narration": cols[narr_idx] if narr_idx >= 0 and narr_idx < len(cols) else "",
+                "amount": str(amt),
+                "status": "pending",
+                "selected": "no",
             })
             self.next_id += 1
+
         self.rows = self.rows + parsed
         self.message = f"Parsed {len(parsed)} rows from CSV"
+        self.warnings = [f"Row {r}: skipped — both Withdrawal and Deposit were filled" for r in skipped]
 
     def toggle_select(self, row_id: int):
         self.rows = [{**r, "selected": "yes" if r["selected"] == "no" else "no"} if r["id"] == row_id and r["status"] == "pending" else r for r in self.rows]
@@ -224,6 +260,21 @@ def bank_upload_page() -> rx.Component:
                     spacing="4", width="100%",
                 ),
                 bg="white", border_radius="12px", border="1px solid #E1E5EE", padding="16px 24px", box_shadow="0 1px 3px rgba(15,17,23,0.06), 0 1px 2px rgba(15,17,23,0.04)", margin_bottom="16px",
+            ),
+            # Skipped row warnings
+            rx.cond(
+                BankUploadState.warnings.length() > 0,
+                rx.box(
+                    rx.foreach(BankUploadState.warnings, lambda w: rx.hstack(
+                        rx.icon("triangle-alert", size=13, color="#B45309"),
+                        rx.text(w, font_size="12px", color="#92400E"),
+                        spacing="2", align="center",
+                    )),
+                    bg="#FFFBEB", border="1px solid #FCD34D", border_radius="8px",
+                    padding="10px 16px", margin_bottom="12px",
+                    display="flex", flex_direction="column", gap="6px",
+                ),
+                rx.fragment(),
             ),
             # Bulk actions
             rx.cond(
